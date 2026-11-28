@@ -112,6 +112,8 @@
               </div>
             </a>
           </div>
+
+          <NowPlaying v-if="tabs[activeTab].profileCard.type === 'spotify'" />
         </div>
       </transition>
     </div>
@@ -136,8 +138,11 @@
 </template>
 
 <script>
+import NowPlaying from '@/components/ui/NowPlaying.vue'
+
 export default {
   name: 'BioSection',
+  components: { NowPlaying },
   data() {
     return {
       activeTab: 0, // По умолчанию открыта первая вкладка

@@ -65,7 +65,7 @@
               <div class="stat-icon"><i class="fas fa-birthday-cake"></i></div>
               <div class="stat-info">
                 <span class="stat-label">День создания фурсоны</span>
-                <span class="stat-value">Лето 2020</span>
+                <span class="stat-value">2019</span>
               </div>
             </div>
           </div>
@@ -76,7 +76,7 @@
           
           <div class="ref-origin">
             <h4 class="origin-title">История персонажа</h4>
-            <p>Персонаж Fox Taffy был создан в 2020 году как отражение моей личности в фурри-мире. С тех пор он постоянно эволюционирует, меняется и обретает новые черты.</p>
+            <p>Персонаж Fox Taffy был создан в 2019 году как отражение моей личности в фурри-мире. С тех пор он постоянно эволюционирует, меняется и обретает новые черты.</p>
             <StoryTeaser
               to="/taffy"
               title="Каким был Тэффи в 2019?"
