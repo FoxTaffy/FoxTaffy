@@ -122,6 +122,15 @@ export function useEventForm(notify) {
     }
   }
 
+  // Файлы, загруженные до сохранения формы (баннер из Bloomly): при отмене удаляются
+  let draftFiles = []
+
+  function openDraft(values, files = []) {
+    begin(values)
+    draftFiles = files
+    baseline.value = '' // черновик ещё не сохранён: закрытие спросит подтверждение
+  }
+
   function openCopy(event) {
     const template = Object.fromEntries(TEMPLATE_FIELDS.map(key => [key, event[key] ?? emptyEventForm()[key]]))
     template.name = `${event.name} (копия)`
@@ -169,6 +178,7 @@ export function useEventForm(notify) {
 
       open.value = false
       photos.value = []
+      draftFiles = []
       return saved
     } catch (err) {
       notify(`Ошибка сохранения: ${err.message}`, 'error')
@@ -214,7 +224,10 @@ export function useEventForm(notify) {
 
   // Закрытие без сохранения: загруженные, но не записанные файлы удаляем из хранилища
   function close() {
-    dropFiles(photos.value.filter(photo => photo.isNew).flatMap(photo => [photo.file_path, photo.thumbnail_path]).filter(Boolean))
+    const fresh = photos.value.filter(photo => photo.isNew).flatMap(photo => [photo.file_path, photo.thumbnail_path])
+    // Если мероприятие уже успело создаться (упал один из следующих шагов), баннер ему нужен
+    dropFiles([...fresh, ...(form.id ? [] : draftFiles)].filter(Boolean))
+    draftFiles = []
     open.value = false
     photos.value = []
   }
@@ -222,7 +235,7 @@ export function useEventForm(notify) {
   return {
     open, form, photos, step, steps, stepIndex, saving, loading, uploading, progress,
     isPast, basicsValid, rangeValid, slugValid, valid, autoSlug, ratingCategories, overall, dirty,
-    folder, lockFolder, openFor, openCopy, save, close, uploadPhotos, removePhoto
+    folder, lockFolder, openFor, openCopy, openDraft, save, close, uploadPhotos, removePhoto
   }
 }
 

@@ -29,6 +29,7 @@
         </select>
       </label>
       <button type="button" class="btn btn-primary" @click="wizard.openFor()"><i class="fas fa-plus"></i> Создать</button>
+      <button type="button" class="btn" @click="bloomlyOpen = true"><i class="fas fa-calendar-plus"></i> Из Bloomly</button>
     </div>
 
     <div class="tab-row" role="tablist">
@@ -84,6 +85,8 @@
       </EventCard>
     </div>
 
+    <BloomlyPicker :open="bloomlyOpen" :existing="events" @close="bloomlyOpen = false" @picked="fromBloomly" />
+
     <EventWizard :wizard="wizard" @saved="onSaved" />
 
     <ConfirmDialog
@@ -106,11 +109,13 @@ import { useEventForm } from '@/composables/useEventForm.js'
 import { useEventsAdmin } from '@/composables/useEventsAdmin.js'
 import EventCard from '@/components/events/EventCard.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import BloomlyPicker from './events/BloomlyPicker.vue'
 import EventWizard from './events/EventWizard.vue'
 
-const { state, loading, error, stats, needReview, completeness, averageCompleteness, tabs, filtered, load, remove, SORTS } = useEventsAdmin(notify)
+const { events, state, loading, error, stats, needReview, completeness, averageCompleteness, tabs, filtered, load, remove, SORTS } = useEventsAdmin(notify)
 const wizard = useEventForm(notify)
 
+const bloomlyOpen = ref(false)
 const pendingDelete = ref(null)
 const deleting = ref(false)
 
@@ -123,6 +128,11 @@ const tiles = computed(() => [
 ])
 
 const edit = (event, step) => wizard.openFor(event, step)
+
+function fromBloomly({ values, files }) {
+  bloomlyOpen.value = false
+  wizard.openDraft(values, files)
+}
 
 async function onSaved(saved) {
   await load({ silent: true })
