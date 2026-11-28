@@ -49,7 +49,7 @@ export default defineConfig({
       // PostgREST (local dev)
       '/rest/v1': {
         target: 'http://localhost:3001',
-        rewrite: path => path,
+        rewrite: path => path.replace(/^\/rest\/v1/, ''), // как в nginx: префикс снимается
         changeOrigin: true
       },
       // Upload API (local dev)

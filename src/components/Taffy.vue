@@ -389,7 +389,7 @@ const skelRatios = ['3/4', '1/1', '4/5', '3/4', '1/1', '4/3', '4/5', '1/1']
 
 async function loadArts() {
   try {
-    const all = await furryApi.getFurryArts({ showNsfw: true, limit: 500, sort: 'newest' })
+    const all = await furryApi.getFurryArts({ showNsfw: false, limit: 500, sort: 'newest' })
     const found = all.filter(art => (art.characters || []).some(c => c.name && c.name.toLowerCase().includes('taffy')))
     arts.value = found.length ? found : FALLBACK_ARTS
   } catch (e) {

@@ -55,7 +55,7 @@
             </div>
 
             <h1 class="event-title">{{ event.name }}</h1>
-            <p v-if="event.description" class="event-subtitle">{{ stripHtml(event.description) }}</p>
+            <p v-if="event.subtitle" class="event-subtitle">{{ event.subtitle }}</p>
 
             <div class="hero-meta">
               <span class="meta-item">
@@ -380,7 +380,7 @@ import { furryApi } from '@/api'
 import { imageHelpers } from '@/utils/imageUtils'
 import StarRating from '@/components/ui/StarRating.vue'
 import { sanitizeHtml, stripHtml } from '@/utils/html'
-import { ATTENDANCE, parseAttendance } from '@/utils/eventUtils.js'
+import { ATTENDANCE, isUpcoming, parseAttendance } from '@/utils/eventUtils.js'
 import { ROLE_STATUSES } from '@/composables/useEventForm.js'
 
 export default {
@@ -414,7 +414,7 @@ export default {
     // Проверка событий без обзора (показываем предупреждение, но не блокируем доступ)
     isEventWithoutReview() {
       if (!this.event) return false
-      const isPast = new Date(this.event.event_date) < new Date()
+      const isPast = !isUpcoming(this.event)
       if (!isPast) return false
 
       // Обзор считается написанным если review_completed=true ИЛИ есть рейтинги
@@ -603,12 +603,7 @@ export default {
     },
     
     getStatusClass(event) {
-      const now = new Date()
-      const eventDate = new Date(event.event_date)
-      
-      if (eventDate > now) return 'upcoming'
-      if (eventDate <= now) return 'completed'
-      return 'unknown'
+      return isUpcoming(event) ? 'upcoming' : 'completed'
     },
     
     getStatusText() {

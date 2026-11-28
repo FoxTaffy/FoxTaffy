@@ -19,7 +19,12 @@ const TRIMMED_FIELDS = [
 ]
 const DATE_FIELDS = ['event_date', 'event_end_date', 'announced_date']
 
-const today = () => new Date().toISOString().split('T')[0]
+// Дата по местному времени: toISOString() ночью по Москве отдавал вчерашний день
+const today = () => {
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
 
 const slugify = (name) => name
   .toLowerCase()
@@ -77,7 +82,7 @@ export const eventsApi = {
       limit: limit || undefined,
       offset: offset || undefined
     }
-    if (status === 'upcoming') params.event_date = `gt.${today()}`
+    if (status === 'upcoming') params.event_date = `gte.${today()}`
     if (status === 'completed') params.event_date = `lt.${today()}`
 
     // Запятые и скобки — синтаксис фильтра PostgREST: без вырезания можно дописать свои условия в or=
@@ -95,7 +100,7 @@ export const eventsApi = {
     const events = await select('cons', { select: 'event_date,my_rating,total_spent,attendees_count' })
     const rated = events.filter(event => event.my_rating)
     const sum = (list, field) => list.reduce((total, event) => total + (Number(event[field]) || 0), 0)
-    const upcoming = events.filter(event => event.event_date > today()).length
+    const upcoming = events.filter(event => event.event_date >= today()).length
     return {
       total: events.length,
       upcoming,

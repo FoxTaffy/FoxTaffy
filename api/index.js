@@ -162,7 +162,8 @@ const parseCookies = (req) => {
     .filter(Boolean)
     .reduce((acc, part) => {
       const [name, ...rest] = part.split('=')
-      acc[name] = decodeURIComponent(rest.join('='))
+      // битая %-последовательность в чужой cookie не должна ронять запрос с 500
+      try { acc[name] = decodeURIComponent(rest.join('=')) } catch { /* пропускаем */ }
       return acc
     }, {})
 }
@@ -218,9 +219,8 @@ const validateAdminSessionToken = (token) => {
   }
 
   const expectedSignature = signValue(JSON.stringify(payload), ADMIN_SESSION_SECRET)
-  if (signature.length !== expectedSignature.length) return false
-
-  const validSignature = crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))
+  // safeEqual сравнивает длину в байтах: не-ASCII подпись роняла timingSafeEqual
+  const validSignature = safeEqual(signature, expectedSignature)
   if (!validSignature) return false
   if (payload.scope !== 'admin') return false
   if (payload.marker !== sha256(ADMIN_SECRET_CODE).slice(0, 16)) return false

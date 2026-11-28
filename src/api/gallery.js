@@ -1,4 +1,5 @@
 import { select, selectOne, adminDb, insert, update, remove, idList } from './client.js'
+import { filterArts, needsClientFilter } from '../utils/galleryFilter.js'
 
 const ART_SORT = {
   newest: 'upload_date.desc',
@@ -9,20 +10,6 @@ const ART_SORT = {
 }
 
 const DEFAULT_PERSON = 'Fox Taffy'
-
-const normalize = (value = '') => String(value || '')
-  .normalize('NFKD')
-  .replace(/[@#_]/g, '')
-  .replace(/\s+/g, '')
-  .replace(/[^a-zA-Z0-9]/g, '')
-  .toLowerCase()
-
-const matches = (term = '', candidate = '') => {
-  const needle = normalize(term)
-  if (!needle) return true
-  const haystack = normalize(candidate)
-  return !!haystack && (haystack.includes(needle) || needle.includes(haystack))
-}
 
 const quoted = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`
 
@@ -79,22 +66,19 @@ export const galleryApi = {
     const params = {
       select: 'id,title,image_url,thumbnail_url,is_nsfw,upload_date,art_collaborators!inner(persons!inner(nickname,avatar_url,is_friend)),art_tags(tags(name)),art_fursonas(fursonas(name,avatar_url))',
       'art_collaborators.role': 'eq.main_artist',
-      title: search.trim() ? `ilike.*${search.trim()}*` : undefined,
       is_nsfw: showNsfw ? undefined : 'is.false',
       order: ART_SORT[sort] || ART_SORT.newest,
-      limit: limit || undefined,
-      offset: offset || undefined
     }
+    // Поиск, теги и персонажи фильтруются здесь, поэтому страницу в этом случае
+    // нарезаем после фильтра: limit в запросе терял бы совпадения
+    const local = needsClientFilter({ search, tags, characters })
+    if (!local) Object.assign(params, { limit: limit || undefined, offset: offset || undefined })
     if (artists.length) params['art_collaborators.persons.nickname'] = `in.(${artists.map(quoted).join(',')})`
 
-    let arts = (await select('arts', params)).map(toArt)
-    if (search.trim()) {
-      arts = arts.filter(art => [art.title, art.artist_name, art.tags.join(' '), art.characters.map(c => c.name).join(' ')]
-        .some(value => matches(search, value)))
-    }
-    if (tags.length) arts = arts.filter(art => tags.some(tag => art.tags.some(own => matches(tag, own))))
-    if (characters.length) arts = arts.filter(art => characters.some(name => art.characters.some(own => matches(name, own.name))))
-    return arts
+    const arts = (await select('arts', params)).map(toArt)
+    if (!local) return arts
+    const found = filterArts(arts, { search, tags, characters })
+    return limit ? found.slice(offset, offset + limit) : found.slice(offset)
   },
 
   async getFurryArtists() {

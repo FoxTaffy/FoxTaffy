@@ -53,6 +53,7 @@
     name: 'Error404Page',
     
     mounted() {
+      this.alive = true;
       this.createRaindrops();
       this.initLightning();
       this.initPuddles();
@@ -91,6 +92,7 @@
         
         // Функция для создания вспышки молнии
         const flash = () => {
+          if (!this.alive) return;
           lightning.style.opacity = '1';
           
           // Имитация нескольких вспышек молнии
@@ -115,6 +117,7 @@
         // Анимация "капель" в лужах
         puddles.forEach(puddle => {
           const createRipple = () => {
+            if (!this.alive) return;
             puddle.classList.add('ripple');
             setTimeout(() => {
               puddle.classList.remove('ripple');
@@ -155,12 +158,8 @@
       }
     },
     
-    beforeDestroy() {
-      // Очистка интервалов при уничтожении компонента
-      const interval = window.setInterval(() => {}, 0);
-      for (let i = 0; i <= interval; i++) {
-        window.clearInterval(i);
-      }
+    beforeUnmount() {
+      this.alive = false;
     }
   }
   </script>

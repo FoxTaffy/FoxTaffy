@@ -120,14 +120,14 @@ const getStarClass = (n) => {
 }
 
 .star-icon.empty {
-  color: rgba(255, 193, 7, 0.25);
+  color: rgba(255, 193, 7, 0.2);
 }
 
 /* Значение рейтинга */
 .rating-value {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #666;
+  color: #aaa;
   white-space: nowrap;
 }
 
@@ -139,16 +139,5 @@ const getStarClass = (n) => {
 .star-rating:hover .star-icon.filled,
 .star-rating:hover .star-icon.half {
   transform: scale(1.1);
-}
-
-/* Темная тема */
-@media (prefers-color-scheme: dark) {
-  .star-icon.empty {
-    color: rgba(255, 193, 7, 0.2);
-  }
-
-  .rating-value {
-    color: #aaa;
-  }
 }
 </style>

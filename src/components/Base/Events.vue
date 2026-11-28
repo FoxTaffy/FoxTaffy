@@ -107,7 +107,7 @@
             <template v-if="isUpcoming(event)">
               <div class="ev-count">
                 <span class="ev-count-text">
-                  <i class="fas fa-clock"></i>через <b>{{ getTimeLeft(event.event_date) }}</b>
+                  <i class="fas fa-clock"></i><template v-if="isFuture(event)">через <b>{{ getTimeLeft(event.event_date) }}</b></template><b v-else>идёт сейчас</b>
                 </span>
                 <span class="ev-bar"><span class="ev-bar-fill" :style="{ width: getProgress(event.event_date) + '%' }"></span></span>
               </div>
@@ -192,7 +192,7 @@
 
 <script>
 import { furryApi } from '@/api'
-import { parseAttendance } from '@/utils/eventUtils.js'
+import { daysUntil, isUpcoming as isEventUpcoming, parseAttendance } from '@/utils/eventUtils.js'
 import { getAdminSession } from '@/utils/adminAuth.js'
 import StarRating from '@/components/ui/StarRating.vue'
 
@@ -222,16 +222,15 @@ export default {
   computed: {
     // Первые 2 события для основных карточек
     mainEvents() {
-      const now = new Date()
       
       // Ближайшие предстоящие
       const upcoming = this.events
-        .filter(e => new Date(e.event_date) > now)
+        .filter(e => isEventUpcoming(e))
         .sort((a, b) => new Date(a.event_date) - new Date(b.event_date))
       
       // Последние завершённые
       const completed = this.events
-        .filter(e => new Date(e.event_date) <= now)
+        .filter(e => !isEventUpcoming(e))
         .sort((a, b) => new Date(b.event_date) - new Date(a.event_date))
       
       // Берём по одному из каждой категории
@@ -332,11 +331,10 @@ export default {
     calculateStats() {
       if (this.events.length === 0) return
 
-      const now = new Date()
       this.stats = {
         total: this.events.length,
-        upcoming: this.events.filter(e => new Date(e.event_date) > now).length,
-        completed: this.events.filter(e => new Date(e.event_date) <= now).length
+        upcoming: this.events.filter(e => isEventUpcoming(e)).length,
+        completed: this.events.filter(e => !isEventUpcoming(e)).length
       }
     },
 
@@ -385,7 +383,7 @@ export default {
 
     // =================== УТИЛИТЫ ===================
     isUpcoming(event) {
-      return new Date(event.event_date) > new Date()
+      return isEventUpcoming(event)
     },
 
     // Проверка наличия обзора (хотя бы один рейтинг или my_rating)
@@ -460,6 +458,10 @@ export default {
       } else {
         return 'фотографий'
       }
+    },
+
+    isFuture(event) {
+      return daysUntil(event) > 0
     },
 
     getCardClass(event) {

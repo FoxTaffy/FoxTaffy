@@ -1,44 +1,27 @@
-/**
- * Общий composable для управления NSFW контентом
- * Синхронизирует состояние между Reference.vue и Gallery.vue
- */
-
+// Общий переключатель NSFW для галереи и реф-листа.
+// Состояние и подписки живут на уровне модуля: watch, созданный внутри setup,
+// останавливался вместе с первым компонентом, и выбор переставал сохраняться.
 import { ref, watch } from 'vue'
 
-// Глобальное состояние (singleton)
-const showNsfw = ref(false)
-const isInitialized = ref(false)
+const STORAGE_KEY = 'foxtaffy_reference_nsfw'
+
+const read = () => {
+  try { return localStorage.getItem(STORAGE_KEY) === 'true' } catch { return false }
+}
+
+const showNsfw = ref(read())
+
+watch(showNsfw, (value) => {
+  try { localStorage.setItem(STORAGE_KEY, String(value)) } catch { /* приватный режим */ }
+}, { flush: 'sync' })
+
+// Изменения из других вкладок
+globalThis.window?.addEventListener('storage', (event) => {
+  if (event.key === STORAGE_KEY) showNsfw.value = event.newValue === 'true'
+})
+
+const toggle = () => { showNsfw.value = !showNsfw.value }
 
 export function useNsfwToggle() {
-  // Инициализация только один раз
-  if (!isInitialized.value) {
-    const saved = localStorage.getItem('foxtaffy_reference_nsfw')
-    showNsfw.value = saved === 'true'
-    isInitialized.value = true
-
-    // Следим за изменениями и сохраняем в localStorage
-    watch(showNsfw, (newValue, oldValue) => {
-      console.log(`👁️ useNsfwToggle watch: ${oldValue} → ${newValue}`)
-      localStorage.setItem('foxtaffy_reference_nsfw', newValue ? 'true' : 'false')
-      console.log(`💾 useNsfwToggle: сохранено в localStorage: ${newValue}`)
-    })
-
-    // Слушаем изменения из других вкладок
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'foxtaffy_reference_nsfw') {
-        showNsfw.value = e.newValue === 'true'
-      }
-    })
-  }
-
-  const toggle = () => {
-    const oldValue = showNsfw.value
-    showNsfw.value = !showNsfw.value
-    console.log(`🔀 useNsfwToggle: toggle вызван, ${oldValue} → ${showNsfw.value}`)
-  }
-
-  return {
-    showNsfw,
-    toggle
-  }
+  return { showNsfw, toggle }
 }

@@ -38,7 +38,7 @@
                :class="{ 'open': isDropdownOpen }" 
                @mouseenter="openDropdown" 
                @mouseleave="startCloseTimer">
-            <button class="dropdown-toggle nav-link" :class="{ 'active': isOtherPageActive }">
+            <button class="dropdown-toggle nav-link" :class="{ 'active': isOtherPageActive }" @click="openDropdown">
               <i class="fas fa-ellipsis-h"></i>
               <span>Другое</span>
               <i class="fas fa-chevron-down dropdown-arrow" :class="{ 'rotated': isDropdownOpen }"></i>
@@ -172,6 +172,13 @@ export default {
       mainSections,
       otherPages,
       socialLinks: navSocials
+    }
+  },
+  watch: {
+    // кнопка «назад» тоже должна закрывать меню
+    '$route.fullPath'() {
+      this.closeMobileMenu()
+      this.isDropdownOpen = false
     }
   },
   computed: {

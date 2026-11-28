@@ -121,6 +121,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute } from 'vue-router'
 import Reference from './Reference.vue'
 import Filter from './Filter.vue'
 import GalleryCard from './GalleryCard.vue'
@@ -137,6 +138,7 @@ import { useNsfwToggle } from '@/composables/useNsfwToggle'
 // КОМПОЗАБЛЫ
 // ============================================
 const filters = useGalleryFilters()
+const route = useRoute()
 const notifications = useNotifications()
 const { showNsfw } = useNsfwToggle() // NSFW состояние синхронизировано с Reference.vue
 
@@ -450,6 +452,7 @@ onMounted(async () => {
 
   // Загружаем настройки
   filters.loadSettings()
+  if (typeof route.query.search === 'string') filters.searchQuery.value = route.query.search.slice(0, 80)
 
   // Загружаем данные только один раз
   await loadAllData()
