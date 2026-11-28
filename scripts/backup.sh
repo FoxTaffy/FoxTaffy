@@ -12,6 +12,6 @@ mv "backups/db-$stamp.dump.tmp" "backups/db-$stamp.dump"
 tar -czf "backups/storage-$stamp.tar.gz" storage
 
 for prefix in db storage; do
-  ls -1t backups/$prefix-* | tail -n +15 | xargs -r rm --
+  ls -1t backups/$prefix-[0-9]* | tail -n +15 | xargs -r rm --
 done
 echo "Готово: backups/*-$stamp*"
