@@ -28,7 +28,7 @@
       </label>
       <label class="form-field">
         <span class="form-label">Дата окончания</span>
-        <input v-model="form.event_end_date" class="input" type="date" :min="form.event_date">
+        <input v-model="form.event_end_date" class="input" type="date">
         <span v-if="!rangeValid" class="hint is-danger">Окончание раньше начала</span>
       </label>
       <label class="form-field">
