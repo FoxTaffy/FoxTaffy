@@ -17,7 +17,7 @@
         <span class="tag">177 см</span>
         <span class="tag birthday-tag">
           <i class="fas fa-birthday-cake"></i>
-          <span>{{ age }} лет</span>
+          <span>{{ ageLabel }}</span>
           <span v-if="isBirthdayToday" class="birthday-badge">Сегодня!</span>
         </span>
         <span class="tag">Москва</span>
@@ -54,7 +54,7 @@
 
 <script>
 import AvatarImage from '@/assets/Image/Avatar.jpg'
-import { ageFrom } from '@/utils/format'
+import { ageFrom, pluralize } from '@/utils/format'
 import { socials } from '@/config/navigation'
 import { useNextEvent } from '@/composables/useNextEvent'
 
@@ -69,8 +69,9 @@ export default {
     return { avatarImage: AvatarImage, socials }
   },
   computed: {
-    age() {
-      return ageFrom(BIRTH_DATE)
+    ageLabel() {
+      const age = ageFrom(BIRTH_DATE)
+      return `${age} ${pluralize(age, ['год', 'года', 'лет'])}`
     },
     isBirthdayToday() {
       const today = new Date()

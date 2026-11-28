@@ -234,10 +234,8 @@ const getDefaultAvatar = (name) => {
 }
 
 const getDefaultCharacterAvatar = (name) => {
-  const emojis = ['🦊', '🐱', '🐺', '🐲', '🦝', '🐰', '🐻', '🦌']
-  const emojiIndex = name ? name.length % emojis.length : 0
-  const emoji = emojis[emojiIndex]
-  return `https://ui-avatars.com/api/?name=${emoji}&background=FF7B25&color=ffffff&size=64&bold=true&format=png`
+  const initial = encodeURIComponent(name ? name.charAt(0).toUpperCase() : '?')
+  return `https://ui-avatars.com/api/?name=${initial}&background=FF7B25&color=ffffff&size=64&bold=true&format=png`
 }
 
 const formatDate = (dateString) => {

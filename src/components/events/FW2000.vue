@@ -63,7 +63,7 @@
           </div>
 
           <!-- Фотографии -->
-          <div class="event-card">
+          <div v-if="photos.length" class="event-card">
             <h3 class="card-title">
               <i class="fas fa-images"></i>
               Фотографии
@@ -76,7 +76,7 @@
                 class="photo-item"
                 @click="openPhoto(index)"
               >
-                <img :src="photo" :alt="`Фото ${index + 1}`" />
+                <img :src="photo" :alt="`Фото ${index + 1}`" @error="photos = photos.filter(item => item !== photo)" />
                 <div class="photo-overlay">
                   <i class="fas fa-search-plus"></i>
                 </div>
@@ -168,23 +168,6 @@
             </div>
           </div>
 
-          <!-- Ссылки -->
-          <div class="event-card compact">
-            <h3 class="card-title">
-              <i class="fas fa-link"></i>
-              Ссылки
-            </h3>
-            <div class="links-list">
-              <a href="#" class="link-item" target="_blank">
-                <i class="fab fa-telegram"></i>
-                <span>Telegram</span>
-              </a>
-              <a href="#" class="link-item" target="_blank">
-                <i class="fab fa-vk"></i>
-                <span>ВКонтакте</span>
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -766,7 +749,24 @@ export default {
 
 @media (max-width: 768px) {
   .event-hero {
-    height: 400px;
+    height: auto;
+    min-height: 400px;
+  }
+
+  .hero-content {
+    min-height: 400px;
+    padding: 1rem;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .back-button {
+    position: static;
+    align-self: flex-start;
+  }
+
+  .event-badges {
+    flex-wrap: wrap;
   }
 
   .event-title {

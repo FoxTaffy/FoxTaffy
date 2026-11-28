@@ -26,15 +26,15 @@
           <ul class="hero-stats reveal" style="--d: 320ms">
             <li>
               <strong>{{ yearsActive }}</strong>
-              <span>лет истории</span>
+              <span>{{ pluralize(yearsActive, ['год', 'года', 'лет']) }} истории</span>
             </li>
             <li>
               <strong>{{ drawnCount }}</strong>
-              <span>версий дизайна</span>
+              <span>{{ pluralize(drawnCount, ['версия', 'версии', 'версий']) }} дизайна</span>
             </li>
             <li>
               <strong>{{ arts.length }}</strong>
-              <span>артов в галерее</span>
+              <span>{{ pluralize(arts.length, ['арт', 'арта', 'артов']) }} в галерее</span>
             </li>
           </ul>
 
@@ -246,6 +246,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { storageUrl } from '@/utils/storage'
+import { pluralize } from '@/utils/format'
 import { furryApi } from '@/config/supabase.js'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 

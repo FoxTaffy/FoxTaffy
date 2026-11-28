@@ -678,6 +678,19 @@
     }
   }
   
+  @media (max-width: 768px) {
+    .error-content {
+      top: 0;
+      padding-top: 60px;
+      box-sizing: border-box;
+    }
+
+    .video-background video {
+      min-width: 100%;
+      min-height: 100%;
+    }
+  }
+
   @media (max-width: 480px) {
     .digit {
       font-size: 4rem;

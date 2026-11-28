@@ -354,12 +354,8 @@ const getDefaultAvatar = (name) => {
 }
 
 const getDefaultCharacterAvatar = (name) => {
-  const emojis = ['🦊', '🐱', '🐺', '🐲', '🦝', '🐰', '🐻', '🦌']
-  const emojiIndex = name ? name.length % emojis.length : 0
-  const emoji = emojis[emojiIndex]
-  
-  // ✅ ИСПРАВЛЕНО: Используем надежный сервис
-  return `https://ui-avatars.com/api/?name=${emoji}&background=FF7B25&color=ffffff&size=32&bold=true&format=png`
+  const initial = encodeURIComponent(name ? name.charAt(0).toUpperCase() : '?')
+  return `https://ui-avatars.com/api/?name=${initial}&background=FF7B25&color=ffffff&size=32&bold=true&format=png`
 }
 
 const getArtistAvatar = (artistName) => {
@@ -995,5 +991,12 @@ onBeforeUnmount(() => {
   opacity: 0;
   transform: translateY(-4px);
   max-height: 0;
+}
+
+@media (max-width: 768px) {
+  .filter-btn > span:not(.filter-count) {
+    flex: 1;
+    text-align: left;
+  }
 }
 </style>

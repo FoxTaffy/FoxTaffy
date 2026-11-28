@@ -27,7 +27,6 @@ export const socials = [
   { name: 'Instagram', url: 'https://instagram.com/foxtaffy', icon: 'fab fa-instagram', brand: 'instagram' },
   { name: 'Telegram', url: 'https://t.me/foxtaffy', icon: 'fab fa-telegram', brand: 'telegram', nav: true },
   { name: 'VK', url: 'https://vk.com/foxtaffy', icon: 'fab fa-vk', brand: 'vk', nav: true },
-  { name: 'Discord', url: 'https://discord.gg/foxtaffy', icon: 'fab fa-discord', brand: 'discord', nav: true },
   { name: 'GitHub', url: 'https://github.com/foxtaffy', icon: 'fab fa-github', brand: 'github' },
   { name: 'Twitch', url: 'https://twitch.tv/foxtaffy', icon: 'fab fa-twitch', brand: 'twitch' },
   { name: 'TikTok', url: 'https://tiktok.com/@foxtaffy', icon: 'fab fa-tiktok', brand: 'tiktok' },

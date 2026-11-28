@@ -152,7 +152,7 @@ import {
   faTwitch,
   faVk,
   faXTwitter,
-  faYandex,
+  faSpotify,
 } from '@fortawesome/free-brands-svg-icons'
 import {
   faHeart as faRegHeart,
@@ -309,7 +309,7 @@ export const icons = [
   faTwitch,
   faVk,
   faXTwitter,
-  faYandex,
+  faSpotify,
   faRegHeart,
   faRegStar,
 ]

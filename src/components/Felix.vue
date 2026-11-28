@@ -33,9 +33,9 @@
         </p>
 
         <ul class="hero-stats reveal" style="--d: 300ms">
-          <li><strong>{{ yearsTogether }}</strong><span>лет вместе</span></li>
-          <li><strong>{{ journeys.length }}</strong><span>путешествий</span></li>
-          <li><strong>{{ factsData.length }}</strong><span>фактов о нас</span></li>
+          <li><strong>{{ yearsTogether }}</strong><span>{{ pluralize(yearsTogether, ['год', 'года', 'лет']) }} вместе</span></li>
+          <li><strong>{{ journeys.length }}</strong><span>{{ pluralize(journeys.length, ['путешествие', 'путешествия', 'путешествий']) }}</span></li>
+          <li><strong>{{ factsData.length }}</strong><span>{{ pluralize(factsData.length, ['факт', 'факта', 'фактов']) }} о нас</span></li>
         </ul>
 
         <div class="hero-cta reveal" style="--d: 400ms">
@@ -316,7 +316,7 @@
             <span class="chapter-num reveal">05</span>
             <div>
               <p class="eyebrow reveal">Интересные моменты нашей истории</p>
-              <h2 class="section-title reveal">{{ factsData.length }} фактов <span class="grad-text">о нас</span></h2>
+              <h2 class="section-title reveal">{{ factsData.length }} {{ pluralize(factsData.length, ['факт', 'факта', 'фактов']) }} <span class="grad-text">о нас</span></h2>
             </div>
           </header>
 
@@ -422,6 +422,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useHead } from '@vueuse/head'
 import { storageUrl } from '@/utils/storage'
+import { pluralize } from '@/utils/format'
 import FelixImage from '@/assets/Felix/Felix.jpg'
 import { furryApi } from '../config/supabase.js'
 import { navItems as navigationItems, journeys, felly, facts as factsData, letter as letterParagraphs, moments, momentQuote, HERO_IMAGE, MET_YEAR, fallbackArts } from '@/data/felix'

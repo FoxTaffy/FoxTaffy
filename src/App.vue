@@ -208,7 +208,7 @@ export default {
       })
     },
     handleResize() {
-      if (window.innerWidth > 768 && this.isMobileMenuOpen) {
+      if (window.innerWidth > 1024 && this.isMobileMenuOpen) {
         this.closeMobileMenu()
       }
     },
@@ -582,6 +582,8 @@ export default {
   width: 40px;
   height: 40px;
   border-radius: 50%;
+  border: 0;
+  cursor: pointer;
   text-decoration: none;
   color: var(--text-muted);
   background: rgb(var(--white-rgb) / 0.05);
@@ -816,6 +818,11 @@ export default {
 
   .mobile-toggle {
     display: flex;
+  }
+
+  .nav-social {
+    margin-left: auto;
+    margin-right: 1rem;
   }
 }
 

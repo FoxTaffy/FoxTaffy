@@ -23,14 +23,14 @@
           </div>
         </div>
         
-        <router-link to="/felix" class="link-card">
-          <span class="icon-badge icon-badge-round"><i class="fas fa-book-open"></i></span>
-          <span class="link-card-body">
-            <span class="link-card-title">История любви</span>
-            <span class="link-card-text">Как начиналась наша история</span>
-          </span>
-          <i class="fas fa-arrow-right"></i>
-        </router-link>
+        <StoryTeaser
+          to="/felix"
+          tone="love"
+          title="История любви"
+          text="Всё началось со случайной катки в CS:GO…"
+          action="Читать нашу историю"
+          :shots="loveShots"
+        />
       </div>
       
       <div class="felix-details">
@@ -107,13 +107,16 @@ import felix1 from '@/assets/Felix/Felix.jpg'
 import felix2 from '@/assets/Felix/Felix2.jpg'
 import felix3 from '@/assets/Felix/Felix3.jpg'
 import { elapsedYearsMonths, pluralize } from '@/utils/format'
+import StoryTeaser from '@/components/ui/StoryTeaser.vue'
 
 const RELATIONSHIP_START = new Date(2020, 6, 27) // 27 июля 2020
 
 export default {
   name: 'PartnerSection',
+  components: { StoryTeaser },
   data() {
     return {
+      loveShots: [{ image: felix2 }, { image: felix3 }, { image: felix1 }],
       currentPartnerIndex: 0,
       partnerImages: [felix1, felix2, felix3],
       now: new Date(),

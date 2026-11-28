@@ -380,6 +380,7 @@ import { furryApi } from '@/config/supabase.js'
 import { imageHelpers } from '@/utils/imageUtils'
 import StarRating from '@/components/ui/StarRating.vue'
 import { sanitizeHtml, stripHtml } from '@/utils/html'
+import { ATTENDANCE, parseAttendance } from '@/utils/eventUtils.js'
 
 export default {
   name: 'EventDetailPage',
@@ -620,16 +621,8 @@ export default {
     },
     
     getStatusText() {
-      const statusMap = {
-        planning: 'Планирую',
-        registered: 'Зарегистрирован',
-        ticket_bought: 'Билет куплен',
-        attended: 'Посетил',
-        missed: 'Пропустил',
-        cancelled: 'Отменено'
-      }
-      const parsed = this.parsedAttendanceStatus
-      return statusMap[parsed.status] || 'Неизвестно'
+      const [status] = parseAttendance(this.event?.attendance_status)
+      return ATTENDANCE[status]?.label || 'Неизвестно'
     },
 
     getRoleName(role) {
@@ -1826,7 +1819,24 @@ export default {
 
 @media (max-width: 768px) {
   .event-hero {
-    height: 400px;
+    height: auto;
+    min-height: 400px;
+  }
+
+  .hero-content {
+    min-height: 400px;
+    padding: 1rem;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .back-button {
+    position: static;
+    align-self: flex-start;
+  }
+
+  .event-badges {
+    flex-wrap: wrap;
   }
 
   .event-title {

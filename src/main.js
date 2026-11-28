@@ -13,6 +13,9 @@ library.add(...icons)
 // Авто-замена <i class="fas fa-..."> на SVG
 dom.watch()
 
+// Незагрузившаяся картинка не должна показывать alt-текст поверх макета (см. img.is-broken)
+document.addEventListener('error', (e) => e.target.tagName === 'IMG' && e.target.classList.add('is-broken'), true)
+
 const app = createApp(App)
 
 app.config.globalProperties.$updateMetaTags = updateMetaTags

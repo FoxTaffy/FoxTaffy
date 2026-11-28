@@ -77,11 +77,14 @@
           <div class="ref-origin">
             <h4 class="origin-title">История персонажа</h4>
             <p>Персонаж Fox Taffy был создан в 2020 году как отражение моей личности в фурри-мире. С тех пор он постоянно эволюционирует, меняется и обретает новые черты.</p>
+            <StoryTeaser
+              to="/taffy"
+              title="Каким был Тэффи в 2019?"
+              text="Лаймовые лапы, очки и цветы на шее. Посмотрите, как он менялся"
+              action="Полная история"
+              :shots="historyShots"
+            />
             <div class="btn-actions">
-              <router-link to="/taffy" class="btn btn-accent">
-                <i class="fas fa-history"></i>
-                <span>Полная история</span>
-              </router-link>
               <router-link to="/gallery" class="btn">
                 <i class="fas fa-images"></i>
                 <span>Галерея</span>
@@ -108,11 +111,16 @@
 
 <script>
 import ReferenceSFW from '@/assets/Ref/Reference.png';
+import avatarImage from '@/assets/Image/Avatar.jpg'
+import StoryTeaser from '@/components/ui/StoryTeaser.vue'
 
 export default {
   name: 'ReferenceSection',
+  components: { StoryTeaser },
   data() {
     return {
+      // Без картинки — «закрытая» карточка: интрига до перехода на страницу истории
+      historyShots: [{ label: '2019' }, { label: '2020' }, { label: 'сейчас', image: avatarImage }],
       ReferenceSFW: ReferenceSFW,
       showLightbox: false,
       activeColor: null,

@@ -23,10 +23,6 @@
             <i class="fas fa-rocket"></i>
             <span>Открыть Bloomly</span>
           </a>
-          <a class="btn" href="https://github.com/FoxTaffy/Bloomly_MVP" target="_blank" rel="noopener noreferrer">
-            <i class="fab fa-github"></i>
-            <span>GitHub</span>
-          </a>
           <a class="btn" href="https://t.me/Bloomly_news" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-telegram-plane"></i>
             <span>Новости</span>

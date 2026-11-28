@@ -153,9 +153,8 @@ export default {
             icon: 'fab fa-github',
             link: 'https://github.com/FoxTaffy',
             stats: [
-              { icon: 'fas fa-code-branch', value: 'Репозитории: 5' },
-              { icon: 'fas fa-star', value: 'Звёзды: 0' },
-              { icon: 'fas fa-users', value: 'Подписчики: 0' }
+              { icon: 'fas fa-code-branch', value: 'Репозитории: 3' },
+              { icon: 'fas fa-users', value: 'Подписчики: 1' }
             ],
             tags: ['JavaScript', 'Vue.js', 'HTML/CSS', 'Node.js']
           }
@@ -197,16 +196,13 @@ export default {
           icon: 'fas fa-music',
           description: 'Слушаю поп-музыку и lo-fi. Из любимых исполнителей: Полматери, Grillyazh и Nirvana.',
           profileCard: {
-            type: 'yandex-music',
+            type: 'spotify',
             title: 'Fox Taffy',
-            subtitle: 'Яндекс Музыка',
-            icon: 'fab fa-yandex',
-            link: 'https://music.yandex.ru/users/fox.taffy/playlists/3?utm_source=web&utm_medium=copy_link',
-            linkText: 'Слушать плейлисты',
+            subtitle: 'Spotify',
+            icon: 'fab fa-spotify',
+            link: 'https://open.spotify.com/user/31bvnwlgivlsjrfhpvcjw4jvmy4a',
             stats: [
-              { icon: 'fas fa-headphones-alt', value: 'Плейлистов: 45' },
-              { icon: 'fas fa-music', value: 'Треков: 150+' },
-              { icon: 'fas fa-clock', value: 'Время прослушивания: 1500+ ч' }
+              { icon: 'fas fa-headphones-alt', value: 'Открыть профиль и плейлисты' }
             ],
             tags: ['Полматери', 'Grillyazh', 'Nirvana', 'Lo-fi', 'Поп']
           }

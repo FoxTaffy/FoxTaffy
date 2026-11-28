@@ -712,15 +712,10 @@ export default {
     font-size: 1.8rem;
   }
   
-  .fox-taffy-reference-switch {
-    flex-direction: column;
-    gap: 0.5rem;
-    text-align: center;
-  }
-  
   .fox-taffy-colors-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 0.5rem;
+    margin-bottom: 1.25rem;
   }
   
   .fox-taffy-color-palette {
