@@ -1,6 +1,6 @@
 # ================================================
 # FOXTAFFY.GAY — Полностью автономный стек
-# PostgreSQL + MinIO + PostgREST + Upload API
+# PostgreSQL + PostgREST + Upload API (файлы на диске в ./storage)
 # ================================================
 # Запуск: docker compose up -d
 # ================================================
@@ -20,8 +20,7 @@ services:
       PGRST_DB_PASS: ${PGRST_DB_PASS}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
-      - ./docker/postgres/02-schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
@@ -35,51 +34,6 @@ services:
         -c max_connections=100
         -c shared_buffers=128MB
         -c work_mem=4MB
-
-  # ── MinIO (S3-compatible storage) ─────────────
-  minio:
-    image: quay.io/minio/minio:latest
-    profiles: ["storage"]
-    container_name: foxtaffy-minio
-    restart: always
-    ports:
-      - "127.0.0.1:9100:9000"
-      - "127.0.0.1:9101:9001"
-    volumes:
-      - minio_data:/data
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      MINIO_BROWSER_REDIRECT_URL: https://foxtaffy.gay/minio
-    command: server /data --console-address ":9001"
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
-  # ── MinIO init: buckets + public policies ──────
-  minio-init:
-    image: quay.io/minio/mc:latest
-    profiles: ["storage"]
-    container_name: foxtaffy-minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    entrypoint: >
-      /bin/sh -c "
-        mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD &&
-        mc mb --ignore-existing local/convent &&
-        mc mb --ignore-existing local/gallery &&
-        mc anonymous set download local/convent &&
-        mc anonymous set download local/gallery &&
-        echo 'Buckets ready'
-      "
-    restart: "no"
 
   # ── PostgREST — REST API поверх PostgreSQL ─────
   postgrest:
@@ -99,7 +53,7 @@ services:
       db:
         condition: service_healthy
 
-  # ── Upload API — загрузка файлов в MinIO ───────
+  # ── Upload API — загрузка файлов и админка ───────
   upload-api:
     build:
       context: ./api
@@ -111,31 +65,24 @@ services:
     environment:
       PORT: "3002"
       NODE_ENV: "production"
-      MINIO_ENDPOINT: "minio"
-      MINIO_PORT: "9000"
-      MINIO_USE_SSL: "false"
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
-      MINIO_PUBLIC_URL: "https://foxtaffy.gay/s3"
+      STORAGE_DIR: /data/storage
       UPLOAD_API_KEY: ${UPLOAD_API_KEY}
       ADMIN_SECRET_CODE: ${ADMIN_SECRET_CODE}
       ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET}
       PGRST_URL: "http://postgrest:3000"
-      # Облачный режим: если заданы, БД и файлы идут в Supabase
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
       PGRST_JWT_SECRET: ${PGRST_JWT_SECRET}
       ADMIN_COOKIE_SECURE: "true"
       ALLOWED_ORIGIN: "https://foxtaffy.gay"
+    volumes:
+      - ./storage:/data/storage
     depends_on:
       postgrest:
         condition: service_started
 
 volumes:
   postgres_data:
-    name: foxtaffy_postgres_data
-  minio_data:
-    name: foxtaffy_minio_data
+    # новое имя: том со старой схемой (foxtaffy_postgres_data) остаётся нетронутым
+    name: foxtaffy_pgdata_v2
 
 networks:
   default:

@@ -1,7 +1,7 @@
 {
   "name": "foxtaffy-upload-api",
   "version": "1.0.0",
-  "description": "MinIO upload proxy for FoxTaffy.gay",
+  "description": "Upload and admin API for FoxTaffy.gay",
   "main": "index.js",
   "type": "module",
   "scripts": {
@@ -9,7 +9,6 @@
     "dev": "node --watch index.js"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.600.0",
     "busboy": "^1.6.0",
     "cors": "^2.8.5",
     "express": "^4.19.2"

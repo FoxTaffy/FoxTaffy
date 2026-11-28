@@ -1,5 +1,5 @@
 import { computed, reactive, ref } from 'vue'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 import { SORTS, STATUS_FILTERS } from '@/composables/useEventsCatalog.js'
 import { eventCompleteness, isReviewMissing, isUpcoming } from '@/utils/eventUtils.js'
 import { buildSearchableText, matchesFuzzySearch } from '@/utils/searchUtils.js'

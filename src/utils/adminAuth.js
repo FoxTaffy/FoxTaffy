@@ -43,7 +43,11 @@ async function request(path, options = {}) {
     if (response.status === 401 && path.startsWith('/admin/db/')) {
       unauthorizedListeners.forEach(listener => listener())
     }
-    throw Object.assign(new Error(data?.error || 'Ошибка запроса администратора'), {
+    // 23503 — нарушение внешнего ключа: запись ещё используется
+    const message = data?.code === '23503'
+      ? 'Запись используется: сначала переназначьте или удалите связанные арты'
+      : data?.error || data?.message
+    throw Object.assign(new Error(message || 'Ошибка запроса администратора'), {
       status: response.status,
       retryAfter: data?.retryAfter
     })

@@ -1,5 +1,5 @@
 import { computed, inject, reactive, ref } from 'vue'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 
 const ART_LIMIT = 1000
 
@@ -32,7 +32,7 @@ export const CATALOG_KEY = Symbol('adminCatalog')
 export const useCatalog = () => inject(CATALOG_KEY)
 
 export const nameKey = (value) => String(value ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-export const isStoredUpload = (url) => !!url && (url.includes('supabase.co/storage') || url.includes('gallery/'))
+export const isStoredUpload = (url) => !!url && (url.startsWith('/media/'))
 
 export const emptyArtForm = () => ({
   title: '', artist: '', imageUrl: '', thumbnailUrl: '', tags: [], characters: [], isNsfw: false, date: ''

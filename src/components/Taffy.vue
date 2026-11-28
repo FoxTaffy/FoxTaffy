@@ -247,13 +247,13 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { storageUrl } from '@/utils/storage'
 import { pluralize } from '@/utils/format'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 
 // ============================================
 // ДАННЫЕ
 // ============================================
-const MAIN_BUCKET_URL = storageUrl('Main', 'Taffy/')
+const MAIN_BUCKET_URL = storageUrl('main', 'Taffy/')
 const lastYear = 2025
 
 const character = {

@@ -21,8 +21,9 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo ""
 echo "🐳 Запуск Docker контейнеров..."
 # Обновляем только внешние образы, не собираемые локально
-docker compose pull --quiet db minio postgrest 2>/dev/null || true
-docker compose up -d --build
+docker compose pull --quiet db postgrest 2>/dev/null || true
+mkdir -p "$SITE_DIR/storage"
+docker compose up -d --build --remove-orphans
 echo "✅ Контейнеры запущены"
 
 # ── 2. Фронтенд ──────────────────────────────────
@@ -98,8 +99,6 @@ echo ""
 echo "🌐 https://foxtaffy.gay"
 echo "🗄️  PostgREST:  http://localhost:3001"
 echo "📤 Upload API: http://localhost:3002"
-echo "🪣  MinIO API:  http://localhost:9100"
-echo "🖥️  MinIO UI:   http://localhost:9101"
 echo ""
 echo "Логи: docker compose -f $SITE_DIR/docker-compose.yml logs -f"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

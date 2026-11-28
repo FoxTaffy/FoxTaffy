@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 import { buildSearchableText, matchesFuzzySearch } from '@/utils/searchUtils.js'
 import { EVENT_TYPES, eventYear, isUpcoming, overallRating } from '@/utils/eventUtils.js'
 

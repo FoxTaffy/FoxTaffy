@@ -376,11 +376,12 @@
 </template>
 
 <script>
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 import { imageHelpers } from '@/utils/imageUtils'
 import StarRating from '@/components/ui/StarRating.vue'
 import { sanitizeHtml, stripHtml } from '@/utils/html'
 import { ATTENDANCE, parseAttendance } from '@/utils/eventUtils.js'
+import { ROLE_STATUSES } from '@/composables/useEventForm.js'
 
 export default {
   name: 'EventDetailPage',
@@ -467,19 +468,9 @@ export default {
     hasAnyRating() {
       return this.event && this.visibleRatings.length > 0
     },
-    // Парсинг attendance_status из JSON
     parsedAttendanceStatus() {
-      if (!this.event || !this.event.attendance_status) return { status: null, roles: [] }
-
-      if (typeof this.event.attendance_status === 'string') {
-        try {
-          return JSON.parse(this.event.attendance_status)
-        } catch {
-          // Если это простая строка (старый формат)
-          return { status: this.event.attendance_status, roles: [] }
-        }
-      }
-      return this.event.attendance_status
+      const list = parseAttendance(this.event?.attendance_status)
+      return { status: list[0] || null, roles: list.filter(key => ROLE_STATUSES.includes(key)) }
     },
     calculatedOverallRating() {
       if (!this.event) return '0.0'

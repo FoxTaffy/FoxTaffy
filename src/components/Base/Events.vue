@@ -191,7 +191,8 @@
 </template>
 
 <script>
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
+import { parseAttendance } from '@/utils/eventUtils.js'
 import { getAdminSession } from '@/utils/adminAuth.js'
 import StarRating from '@/components/ui/StarRating.vue'
 
@@ -636,44 +637,7 @@ export default {
     },
 
     // =================== СТАТУСЫ УЧАСТИЯ ===================
-    // Парсинг статусов участия (поддержка нового формата status + roles)
-    parseAttendanceStatuses(status) {
-      if (!status) return []
-
-      // Если это строка
-      if (typeof status === 'string') {
-        try {
-          const parsed = JSON.parse(status)
-
-          // Новый формат: объект с полями status и roles
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            const result = []
-            if (parsed.status) result.push(parsed.status)
-            if (parsed.roles && Array.isArray(parsed.roles)) {
-              result.push(...parsed.roles)
-            }
-            return result
-          }
-          // Старый формат: массив статусов
-          else if (Array.isArray(parsed)) {
-            return parsed
-          }
-          // Простая строка в JSON
-          else {
-            return [parsed]
-          }
-        } catch {
-          // Если не JSON, то обычная строка
-          return [status]
-        }
-      }
-      // Если это массив (не должно быть, но для совместимости)
-      else if (Array.isArray(status)) {
-        return status
-      }
-
-      return []
-    },
+    parseAttendanceStatuses: parseAttendance,
 
     // =================== ЛЕНИВАЯ ЗАГРУЗКА КАРТОЧЕК ===================
     setupCardAnimations() {

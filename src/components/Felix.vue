@@ -424,7 +424,7 @@ import { useHead } from '@vueuse/head'
 import { storageUrl } from '@/utils/storage'
 import { pluralize } from '@/utils/format'
 import FelixImage from '@/assets/Felix/Felix.jpg'
-import { furryApi } from '../config/supabase.js'
+import { furryApi } from '@/api'
 import { navItems as navigationItems, journeys, felly, facts as factsData, letter as letterParagraphs, moments, momentQuote, HERO_IMAGE, MET_YEAR, fallbackArts } from '@/data/felix'
 
 const heroImage = HERO_IMAGE

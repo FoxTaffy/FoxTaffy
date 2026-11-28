@@ -1,6 +1,6 @@
 import { storageUrl } from '@/utils/storage'
 
-const art = (file) => storageUrl('Main', `Taffy/${file}`)
+const art = (file) => storageUrl('main', `Taffy/${file}`)
 
 export const navItems = [
   { id: 'story', label: 'История', icon: 'fas fa-book-open' },

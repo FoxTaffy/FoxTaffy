@@ -11,7 +11,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
-      '@supabase/supabase-js',
       'vue',
       'vue-router'
     ]
@@ -29,7 +28,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['vue', 'vue-router'],
-          supabase: ['@supabase/supabase-js'],
           fontawesome: [
             '@fortawesome/fontawesome-svg-core',
             '@fortawesome/vue-fontawesome',
@@ -59,10 +57,9 @@ export default defineConfig({
         target: 'http://localhost:3002',
         changeOrigin: true
       },
-      // MinIO public files (local dev)
-      '/s3': {
-        target: 'http://localhost:9000',
-        rewrite: path => path.replace(/^\/s3/, ''),
+      // Загруженные файлы (local dev)
+      '/media': {
+        target: 'http://localhost:3002',
         changeOrigin: true
       }
     }

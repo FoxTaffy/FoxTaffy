@@ -1,18 +1,13 @@
-// ============================================
-// FOX TAFFY - MINIO STORAGE (self-hosted)
-// С автоматической генерацией миниатюр и организованной структурой папок
-// ============================================
+// Загрузка файлов через upload-api: оптимизация, миниатюры и структура папок.
+// Папки events/… попадают в бакет convent, остальное — в gallery.
 
-// ============================================
-// КОНСТАНТЫ
-// ============================================
 const DEFAULT_BUCKET = 'convent'
 const THUMBNAIL_MAX_WIDTH = 300
 const THUMBNAIL_MAX_HEIGHT = 300
 const THUMBNAIL_QUALITY = 0.7
 
-// URL публичного доступа к MinIO (через nginx /s3/)
-const MINIO_PUBLIC_URL = import.meta.env.VITE_MINIO_PUBLIC_URL || '/s3'
+// Публичный адрес файлов (nginx)
+const MEDIA_URL = import.meta.env.VITE_MEDIA_URL || '/media'
 
 // Upload API endpoint
 const UPLOAD_API_URL = import.meta.env.VITE_UPLOAD_API_URL || '/upload'
@@ -271,12 +266,12 @@ const optimizeImage = async (file, quality = 0.8) => {
 }
 
 // ============================================
-// SUPABASE STORAGE API МЕТОДЫ
+// МЕТОДЫ ХРАНИЛИЩА
 // ============================================
-export const s3Api = {
+export const mediaApi = {
 
   /**
-   * Загрузка файла в Supabase Storage
+   * Загрузка файла в хранилище
    * @param {File|Blob} file - Файл для загрузки
    * @param {string} folder - Папка в bucket
    * @param {Function} onProgress - Callback для прогресса
@@ -292,7 +287,7 @@ export const s3Api = {
       const randomString = Math.random().toString(36).substring(2, 15)
       const fileName = `${folder}/${timestamp}_${randomString}.${fileExtension}`
 
-      console.log(`📤 Загружаем файл в MinIO [${bucketName}]:`, fileName)
+      console.log(`📤 Загружаем файл в хранилище [${bucketName}]:`, fileName)
 
       // Проверяем размер файла (максимум 5MB)
       const maxSize = 5 * 1024 * 1024
@@ -324,12 +319,12 @@ export const s3Api = {
       if (onProgress) onProgress(90)
 
       const uploadData = await uploadResponse.json()
-      // API возвращает готовый публичный URL (MinIO или Supabase — зависит от режима сервера)
-      const publicUrl = uploadData.url || `${MINIO_PUBLIC_URL}/${bucketName}/${fileName}`
+      // API возвращает готовый публичный URL 
+      const publicUrl = uploadData.url || `${MEDIA_URL}/${bucketName}/${fileName}`
 
       if (onProgress) onProgress(100)
 
-      console.log(`✅ Файл успешно загружен в MinIO [${bucketName}]:`, publicUrl)
+      console.log(`✅ Файл успешно загружен в хранилище [${bucketName}]:`, publicUrl)
 
       return {
         url: publicUrl,
@@ -341,7 +336,7 @@ export const s3Api = {
       }
 
     } catch (error) {
-      console.error('❌ Ошибка загрузки в Supabase Storage:', error)
+      console.error('❌ Ошибка загрузки в хранилище:', error)
       throw error
     }
   },
@@ -532,14 +527,14 @@ export const s3Api = {
   },
 
   /**
-   * Удаление файла из Supabase Storage
+   * Удаление файла из хранилища
    * @param {string} filePath - Путь к файлу
    * @param {string} bucketName - Имя bucket
    * @returns {Promise<boolean>} Успешность удаления
    */
   async deleteFile(filePath, bucketName = DEFAULT_BUCKET) {
     try {
-      console.log(`🗑️ Удаляем файл из MinIO [${bucketName}]:`, filePath)
+      console.log(`🗑️ Удаляем файл из хранилища [${bucketName}]:`, filePath)
 
       const response = await fetch(`${UPLOAD_API_URL}/${bucketName}`, {
         method: 'DELETE',
@@ -552,11 +547,11 @@ export const s3Api = {
         throw new Error(`Ошибка удаления: ${errData.error || response.statusText}`)
       }
 
-      console.log('✅ Файл успешно удален из MinIO')
+      console.log('✅ Файл успешно удален из хранилища')
       return true
 
     } catch (error) {
-      console.error('❌ Ошибка удаления из MinIO:', error)
+      console.error('❌ Ошибка удаления из хранилища:', error)
       throw error
     }
   },
@@ -739,11 +734,5 @@ export const isFileApiSupported = () => {
 // ============================================
 // ДЕФОЛТНЫЙ ЭКСПОРТ
 // ============================================
-export default s3Api
+export default mediaApi
 export { sanitizeFolderName, getEventFolderPath }
-
-console.log('✅ MinIO Storage API с автоматической генерацией миниатюр загружен!')
-console.log('📁 Структура хранения: events/{event-name}/original/ и events/{event-name}/thumbnails/')
-console.log('🖼️ Размер миниатюр: максимум 300x300px')
-console.log('📦 Bucket по умолчанию: convent (MinIO self-hosted)')
-console.log('⚡ Оптимизация: макс. 2MB на файл, качество 80%, макс. размер 2000px')

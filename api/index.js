@@ -7,24 +7,13 @@ import crypto from 'node:crypto'
 import express from 'express'
 import cors from 'cors'
 import busboy from 'busboy'
-import {
-  S3Client,
-  PutObjectCommand,
-  DeleteObjectsCommand,
-  DeleteObjectCommand,
-  ListObjectsV2Command,
-  HeadBucketCommand
-} from '@aws-sdk/client-s3'
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 
 const isProduction = process.env.NODE_ENV === 'production'
 
-// Облачный режим: БД и файлы живут в Supabase, MinIO/PostgREST не используются.
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '')
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || ''
-const cloudMode = Boolean(SUPABASE_URL && SUPABASE_SERVICE_KEY)
-
 if (isProduction) {
-  const missing = [...(cloudMode ? [] : ['MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY']), 'ADMIN_SESSION_SECRET', 'ALLOWED_ORIGIN']
+  const missing = ['ADMIN_SESSION_SECRET', 'ALLOWED_ORIGIN', 'PGRST_JWT_SECRET']
     .filter(name => !process.env[name] || process.env[name] === '*')
   if (missing.length) {
     console.error(`Refusing to start: set ${missing.join(', ')} in production`)
@@ -36,15 +25,8 @@ const app = express()
 app.set('trust proxy', 1)
 const PORT = process.env.PORT || 3002
 
-const s3 = new S3Client({
-  endpoint: `http://${process.env.MINIO_ENDPOINT || 'localhost'}:${process.env.MINIO_PORT || 9000}`,
-  region: 'us-east-1',
-  credentials: {
-    accessKeyId: process.env.MINIO_ACCESS_KEY || 'admin',
-    secretAccessKey: process.env.MINIO_SECRET_KEY || 'changeme'
-  },
-  forcePathStyle: true
-})
+// Файлы лежат на диске: <STORAGE_DIR>/<bucket>/<key>, публично их отдаёт nginx как /media/.
+const STORAGE_DIR = path.resolve(process.env.STORAGE_DIR || '../storage')
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 const ALLOWED_BUCKETS = new Set(['convent', 'gallery'])
@@ -76,88 +58,40 @@ const sanitizePath = (raw) => {
   return normalized.split('/').some(seg => seg === '' || seg === '.' || seg === '..') ? null : normalized
 }
 
-// Имена бакетов в Supabase чувствительны к регистру.
-const CLOUD_BUCKETS = { convent: 'Convent', gallery: 'gallery' }
+// nginx выбирает Content-Type по расширению: без проверки картинка с именем x.html
+// отдавалась бы как страница и могла выполнить скрипт на домене сайта.
+const IMAGE_EXTENSION_RE = /\.(jpe?g|png|gif|webp|avif)$/i
 
-const cloudHeaders = (extra = {}) => ({
-  apikey: SUPABASE_SERVICE_KEY,
-  Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
-  ...extra
-})
-
-const cloudFetch = async (path, init) => {
-  const response = await fetch(`${SUPABASE_URL}/storage/v1/${path}`, init)
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '')
-    throw new Error(`Supabase Storage ${response.status}: ${detail.slice(0, 200)}`)
-  }
-  return response
-}
+// bucket уже проверен по списку, key прошёл sanitizePath
+const filePath = (bucket, key) => path.join(STORAGE_DIR, bucket, key)
 
 const storage = {
-  publicUrl: (bucket, key) => cloudMode
-    ? `${SUPABASE_URL}/storage/v1/object/public/${CLOUD_BUCKETS[bucket]}/${key}`
-    : `${PUBLIC_URL}/${bucket}/${key}`,
+  publicUrl: (bucket, key) => `/media/${bucket}/${encodeURI(key)}`,
 
-  async bucketExists(bucket) {
-    if (cloudMode) return Boolean(CLOUD_BUCKETS[bucket])
-    await s3.send(new HeadBucketCommand({ Bucket: bucket }))
-    return true
-  },
-
-  async put(bucket, key, body, contentType) {
-    if (cloudMode) {
-      await cloudFetch(`object/${CLOUD_BUCKETS[bucket]}/${key}`, {
-        method: 'POST',
-        headers: cloudHeaders({ 'Content-Type': contentType, 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }),
-        body
-      })
-      return
-    }
-    await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, CacheControl: 'max-age=31536000' }))
+  async put(bucket, key, body) {
+    const target = filePath(bucket, key)
+    await mkdir(path.dirname(target), { recursive: true, mode: 0o755 })
+    await writeFile(target, body, { mode: 0o644 })
   },
 
   async remove(bucket, keys) {
-    if (cloudMode) {
-      await cloudFetch(`object/${CLOUD_BUCKETS[bucket]}`, {
-        method: 'DELETE',
-        headers: cloudHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ prefixes: keys })
-      })
-      return
-    }
-    if (keys.length === 1) {
-      await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: keys[0] }))
-    } else {
-      await s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys.map(Key => ({ Key })) } }))
-    }
+    await Promise.all(keys.map(key => rm(filePath(bucket, key), { force: true })))
   },
 
+  /** Все файлы внутри папки prefix; name — путь относительно неё. */
   async list(bucket, prefix, limit) {
-    if (cloudMode) {
-      const dir = prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/')) : ''
-      const response = await cloudFetch(`object/list/${CLOUD_BUCKETS[bucket]}`, {
-        method: 'POST',
-        headers: cloudHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ prefix: dir, limit, offset: 0 })
-      })
-      return (await response.json())
-        .filter(obj => obj.id)
-        .map(obj => ({
-          name: obj.name,
-          id: obj.id,
-          size: obj.metadata?.size,
-          updated_at: obj.updated_at,
-          metadata: { size: obj.metadata?.size, mimetype: obj.metadata?.mimetype || 'image/jpeg' }
-        }))
-    }
-    const result = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, MaxKeys: limit }))
-    return (result.Contents || []).map(obj => ({
-      name: obj.Key.replace(prefix, '').replace(/^\//, ''),
-      id: obj.ETag,
-      size: obj.Size,
-      updated_at: obj.LastModified?.toISOString(),
-      metadata: { size: obj.Size, mimetype: 'image/jpeg' }
+    const folder = prefix.replace(/\/+$/, '')
+    const safe = folder ? sanitizePath(folder) : ''
+    if (safe === null) return []
+    const root = filePath(bucket, safe)
+    const entries = await readdir(root, { recursive: true, withFileTypes: true })
+      .catch(error => { if (error.code === 'ENOENT') return []; throw error })
+
+    return Promise.all(entries.filter(entry => entry.isFile()).slice(0, limit).map(async entry => {
+      const full = path.join(entry.parentPath, entry.name)
+      const info = await stat(full)
+      const name = path.relative(root, full)
+      return { name, id: name, size: info.size, updated_at: info.mtime.toISOString() }
     }))
   }
 }
@@ -171,14 +105,13 @@ const requireKnownBucket = (req, res, next) => {
 
 const normalizeAdminCode = (value) => String(value ?? '').trim()
 
-const PUBLIC_URL = process.env.MINIO_PUBLIC_URL || 'http://localhost:9000'
 const API_KEY = process.env.UPLOAD_API_KEY || ''
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*'
 const ADMIN_SECRET_CODE = normalizeAdminCode(process.env.ADMIN_SECRET_CODE)
 // Секрет сессии обязателен и независим от PGRST_JWT_SECRET / admin-кода:
 // переиспользование ключей позволило бы подделывать токены одного контура через другой.
 const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || ''
-const PGRST_URL = cloudMode ? `${SUPABASE_URL}/rest/v1` : (process.env.PGRST_URL || 'http://localhost:3001')
+const PGRST_URL = process.env.PGRST_URL || 'http://localhost:3001'
 const PGRST_JWT_SECRET = process.env.PGRST_JWT_SECRET || ''
 
 const ADMIN_COOKIE_NAME = 'foxtaffy_admin_session'
@@ -352,13 +285,12 @@ const adminCookieOptions = {
 }
 
 const createPostgrestServiceToken = () => {
-  if (cloudMode) return SUPABASE_SERVICE_KEY
   if (!PGRST_JWT_SECRET) {
     throw new Error('PGRST_JWT_SECRET is not configured')
   }
 
   const now = Math.floor(Date.now() / 1000)
-  return createJwt({ role: 'service_role', iat: now, exp: now + 300 }, PGRST_JWT_SECRET)
+  return createJwt({ role: 'app_admin', iat: now, exp: now + 300 }, PGRST_JWT_SECRET)
 }
 
 app.use(setSecurityHeaders)
@@ -378,6 +310,9 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }))
 
 app.get('/health', (_req, res) => res.json({ ok: true }))
+
+// В проде /media/ отдаёт nginx; это нужно для локальной разработки без него.
+if (!isProduction) app.use('/media', express.static(STORAGE_DIR))
 
 app.get('/upload/admin/session', (req, res) => {
   res.json({ authenticated: hasValidAdminSession(req) })
@@ -433,8 +368,7 @@ app.post('/upload/admin/logout', (req, res) => {
   res.json({ ok: true })
 })
 
-// Прокси работает с service-ключом, поэтому пускаем его только к таблицам каталога и мероприятий.
-// Иначе '..' или '%2e%2e' в пути выводили запрос из /rest/v1 на любой другой эндпоинт проекта (auth/storage).
+// Прокси ходит в PostgREST с правами app_admin, поэтому пускаем только к известным таблицам.
 const ADMIN_DB_TABLES = new Set([
   'persons', 'fursonas', 'tags', 'arts', 'art_collaborators', 'art_fursonas', 'art_tags',
   'cons', 'con_links', 'con_features', 'con_photos', 'con_purchases'
@@ -454,8 +388,7 @@ app.all('/upload/admin/db/:table', requireAdmin, async (req, res) => {
 
     const headers = {
       Authorization: `Bearer ${token}`,
-      Accept: req.headers.accept || 'application/json',
-      ...(cloudMode ? { apikey: token } : {})
+      Accept: req.headers.accept || 'application/json'
     }
 
     if (req.headers.prefer) {
@@ -492,12 +425,6 @@ app.post('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (req
 
   const { bucket } = req.params
 
-  try {
-    await storage.bucketExists(bucket)
-  } catch {
-    return res.status(404).json({ error: `Bucket "${bucket}" not found` })
-  }
-
   let requestedPath = null
   let fileSeen = false
   let upload = null
@@ -524,7 +451,7 @@ app.post('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (req
         }
 
         const key = sanitizePath(requestedPath || filename)
-        if (!key) {
+        if (!key || !IMAGE_EXTENSION_RE.test(key)) {
           stream.resume()
           return fail('Недопустимый путь файла', 400)
         }
@@ -539,7 +466,7 @@ app.post('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (req
         if (!looksLikeImage(body)) return fail('Содержимое не является изображением', 415)
 
         try {
-          await storage.put(bucket, key, body, mimeType)
+          await storage.put(bucket, key, body)
           upload = { path: key, size: body.length }
           resolve()
         } catch (err) {

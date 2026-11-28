@@ -89,9 +89,8 @@ FoxTaffy.gay/
 │   │   ├── 🎭 Taffy.vue     # История эволюции персонажа
 │   │   ├── 
 │   │   └── ❌ Error404.vue  # Страница ошибки 404
-│   ├── 📁 config/          # Система
-│   │   ├── ⚙️ s3.js        # Базовые секции главной страницы
-│   │   └── ⚙️ supabase.js  # Базовые секции главной страницы
+│   ├── 📁 api/             # Слой данных: client, events, gallery, media
+│   ├── 📁 config/          # Иконки и навигация
 │   ├── 🛣️ router.js        # Конфигурация маршрутов
 │   ├── ⚙️ main.js          # Точка входа приложения
 │   ├── 📱 App.vue          # Корневой компонент
@@ -137,8 +136,36 @@ FoxTaffy.gay/
 
 ### Хостинг медиа
 
-- **Объектное хранилище** — `supabase.com`
+- **Файлы** — на диске сервера в `storage/`, nginx отдаёт их как `/media/`
 - Все изображения и видео оптимизированы для веба
+
+## 🗄️ Бэкенд и база данных
+
+| Часть | Где | Что делает |
+|-------|-----|------------|
+| PostgreSQL 16 | контейнер `db`, схема `db/init/` | все данные |
+| PostgREST | `/rest/v1/` | публичное чтение (роль `anon`) |
+| upload-api (`api/`) | `/upload/` | вход в админку, запись в БД (роль `app_admin`), загрузка файлов |
+| nginx | `/media/` | раздаёт `storage/` |
+
+Запуск: `bash deploy.sh` (переменные — в `.env`, образец — `.env.example`).
+
+Бэкап базы и файлов: `scripts/backup.sh` → `backups/`.
+
+Восстановление из свежего бэкапа:
+
+```bash
+docker compose exec -T db sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/db-ДАТА.dump
+tar -xzf backups/storage-ДАТА.tar.gz
+```
+
+Перенос данных из дампа старой базы (разово, в пустую базу):
+
+```bash
+python3 scripts/restore-backup.py ДАМП.gz АРХИВ.zip --storage storage --sql backups/import.sql
+docker compose up -d db
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/import.sql
+```
 
 ## 📱 Основные страницы
 

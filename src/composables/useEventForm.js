@@ -1,5 +1,5 @@
 import { computed, reactive, ref, toRaw } from 'vue'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 import { RATING_CATEGORIES, isUpcoming, parseAttendance, ratingCategoriesFor, slugify, toDateInput } from '@/utils/eventUtils.js'
 
 export const EVENT_FORM_KEY = Symbol('eventForm')
@@ -132,7 +132,7 @@ export function useEventForm(notify) {
     const payload = { ...toRaw(form) }
     payload.slug = payload.slug || autoSlug.value || `event-${Date.now()}`
     payload.photos_folder = payload.photos_folder || folder.value
-    payload.attendance_status = JSON.stringify({ status: payload.attendance_status || 'planning', roles: payload.attendance_roles })
+    payload.attendance_status = [payload.attendance_status || 'planning', ...payload.attendance_roles]
     payload.pros = nonBlank(payload.pros)
     payload.cons_text = nonBlank(payload.cons_text)
     payload.expected_visitors = numberOrNull(payload.expected_visitors)
@@ -188,9 +188,9 @@ export function useEventForm(notify) {
     uploading.value = true
     progress.value = 0
     try {
-      const { s3Api } = await import('@/config/s3.js')
+      const { mediaApi } = await import('@/api/media.js')
       lockFolder()
-      const results = await s3Api.uploadEventPhotos(list, { photos_folder: folder.value }, (total) => { progress.value = total })
+      const results = await mediaApi.uploadEventPhotos(list, { photos_folder: folder.value }, (total) => { progress.value = total })
       photos.value = [...photos.value, ...results.map(result => ({ ...result, isNew: true }))]
       notify(`Загружено фото: ${results.length}. Они сохранятся вместе с мероприятием`, 'success')
     } catch (err) {
@@ -202,8 +202,8 @@ export function useEventForm(notify) {
   }
 
   async function dropFiles(files) {
-    const { s3Api } = await import('@/config/s3.js')
-    await Promise.allSettled(files.map(path => s3Api.deleteFile(path)))
+    const { mediaApi } = await import('@/api/media.js')
+    await Promise.allSettled(files.map(path => mediaApi.deleteFile(path)))
   }
 
   function removePhoto(photo) {

@@ -1,5 +1,5 @@
 import { computed, onMounted, ref } from 'vue'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 import { pluralize } from '@/utils/format'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000

@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { furryApi } from '@/config/supabase.js'
+import { furryApi } from '@/api'
 
 let catalog = null // один запрос на сессию для всех страниц персонажей
 

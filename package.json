@@ -15,7 +15,6 @@
     "@fortawesome/free-regular-svg-icons": "^6.7.2",
     "@fortawesome/free-solid-svg-icons": "^6.7.2",
     "@fortawesome/vue-fontawesome": "^3.0.8",
-    "@supabase/supabase-js": "^2.50.0",
     "@vueuse/head": "^2.0.0",
     "dompurify": "^3.4.17",
     "vue": "^3.5.13",
@@ -29,13 +28,11 @@
     "node": ">=18.0.0",
     "npm": ">=8.0.0"
   },
-  "description": "Fox Taffy Gallery - Mock Upload Version",
+  "description": "Fox Taffy — персональный сайт, галерея и мероприятия",
   "keywords": [
     "vue",
     "furry",
-    "gallery",
-    "supabase",
-    "mock"
+    "gallery"
   ],
   "author": "Fox Taffy Team",
   "license": "ISC"

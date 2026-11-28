@@ -237,5 +237,9 @@ www/
 .env*.local
 .neon
 
-# Миграция: реальные ключи Supabase
-migrate/supabase-creds.sh
+
+# Бэкапы и загруженные файлы — не для git
+*.backup.gz
+*.storage.zip
+/backups/
+/storage/

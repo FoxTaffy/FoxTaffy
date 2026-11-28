@@ -36,7 +36,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { s3Api } from '@/config/s3.js'
+import { mediaApi } from '@/api/media.js'
 import { imageCompressionUtils } from '@/utils/imageCompressionUtils.js'
 
 const props = defineProps({
@@ -79,7 +79,7 @@ function fail(message) {
 
 async function send(file) {
   if (props.thumbnail) {
-    const { original, thumbnail } = await s3Api.uploadImageWithThumbnail(file, props.folder, value => { progress.value = Math.round(value) })
+    const { original, thumbnail } = await mediaApi.uploadImageWithThumbnail(file, props.folder, value => { progress.value = Math.round(value) })
     return { url: original.url, thumbnailUrl: thumbnail.url, size: original.size }
   }
 
@@ -87,7 +87,7 @@ async function send(file) {
   const blob = await imageCompressionUtils.compressImage(file, { maxWidth: side, maxHeight: side, quality, format: 'image/jpeg' })
   progress.value = 30
   const name = `${props.variant}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`
-  const result = await s3Api.uploadFile(new File([blob], name, { type: 'image/jpeg' }), props.folder, value => { progress.value = 30 + Math.round(value * 0.7) })
+  const result = await mediaApi.uploadFile(new File([blob], name, { type: 'image/jpeg' }), props.folder, value => { progress.value = 30 + Math.round(value * 0.7) })
   return { url: result.url, size: blob.size }
 }
 
