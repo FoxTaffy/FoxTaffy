@@ -14,7 +14,8 @@ BEGIN
       AND cmd IN ('INSERT', 'UPDATE', 'DELETE', 'ALL')
       AND tablename IN (
         'persons', 'fursonas', 'tags', 'arts', 'art_collaborators', 'art_fursonas', 'art_tags',
-        'cons', 'con_links', 'con_features', 'con_photos', 'con_purchases'
+        'cons', 'con_links', 'con_features', 'con_photos', 'con_purchases',
+        'password_reset_codes'
       )
   LOOP
     EXECUTE format('DROP POLICY %I ON %I.%I', p.policyname, p.schemaname, p.tablename);
