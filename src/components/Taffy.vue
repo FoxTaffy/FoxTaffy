@@ -1045,9 +1045,11 @@ onBeforeUnmount(() => {
   column-count: 3;
   column-gap: 1.2rem;
 }
+/* aspect-ratio и absolute у img приходят из .tile в Base.css (квадраты админки) */
 .tile {
   position: relative;
   display: block;
+  aspect-ratio: auto;
   width: 100%;
   margin: 0 0 1.2rem;
   padding: 0;
@@ -1062,6 +1064,7 @@ onBeforeUnmount(() => {
   text-align: left;
 }
 .tile img {
+  position: static;
   display: block;
   width: 100%;
   height: auto;
