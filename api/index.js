@@ -202,31 +202,38 @@ const createAdminSessionToken = () => {
     marker: sha256(ADMIN_SECRET_CODE).slice(0, 16)
   }
 
-  return `${base64url(JSON.stringify(payload))}.${signValue(JSON.stringify(payload), ADMIN_SESSION_SECRET)}`
+  payload.jti = crypto.randomUUID()
+  const body = JSON.stringify(payload)
+  return `${base64url(body)}.${signValue(body, ADMIN_SESSION_SECRET)}`
 }
 
-const validateAdminSessionToken = (token) => {
-  if (!token || !ADMIN_SECRET_CODE || !ADMIN_SESSION_SECRET) return false
+// Отозванные выходом токены: jti → когда истечёт. Живут не дольше самого токена
+const revokedSessions = new Map()
+
+/** Содержимое действующего токена или null. */
+const readAdminSessionToken = (token) => {
+  if (!token || !ADMIN_SECRET_CODE || !ADMIN_SESSION_SECRET) return null
 
   const [encodedPayload, signature] = token.split('.')
-  if (!encodedPayload || !signature) return false
+  if (!encodedPayload || !signature) return null
+
+  // Подпись проверяется по полученным байтам, и только потом они разбираются
+  const body = fromBase64url(encodedPayload)
+  // safeEqual сравнивает длину в байтах: не-ASCII подпись роняла timingSafeEqual
+  if (!safeEqual(signature, signValue(body, ADMIN_SESSION_SECRET))) return null
 
   let payload
   try {
-    payload = JSON.parse(fromBase64url(encodedPayload))
+    payload = JSON.parse(body)
   } catch {
-    return false
+    return null
   }
+  if (payload.scope !== 'admin') return null
+  if (payload.marker !== sha256(ADMIN_SECRET_CODE).slice(0, 16)) return null
+  if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null
+  if (revokedSessions.has(payload.jti)) return null
 
-  const expectedSignature = signValue(JSON.stringify(payload), ADMIN_SESSION_SECRET)
-  // safeEqual сравнивает длину в байтах: не-ASCII подпись роняла timingSafeEqual
-  const validSignature = safeEqual(signature, expectedSignature)
-  if (!validSignature) return false
-  if (payload.scope !== 'admin') return false
-  if (payload.marker !== sha256(ADMIN_SECRET_CODE).slice(0, 16)) return false
-  if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return false
-
-  return true
+  return payload
 }
 
 const getAdminAttemptState = (req) => {
@@ -242,10 +249,8 @@ const getAdminAttemptState = (req) => {
   return { ip, state }
 }
 
-const hasValidAdminSession = (req) => {
-  const cookies = parseCookies(req)
-  return validateAdminSessionToken(cookies[ADMIN_COOKIE_NAME])
-}
+const adminSession = (req) => readAdminSessionToken(parseCookies(req)[ADMIN_COOKIE_NAME])
+const hasValidAdminSession = (req) => !!adminSession(req)
 
 const requireAdmin = (req, res, next) => {
   if (!hasValidAdminSession(req)) {
@@ -359,6 +364,12 @@ app.post('/upload/admin/login', (req, res) => {
 app.post('/upload/admin/logout', (req, res) => {
   if (!ensureAllowedOrigin(req, res)) return
 
+  const session = adminSession(req)
+  if (session?.jti) revokedSessions.set(session.jti, session.exp)
+  for (const [jti, exp] of revokedSessions) {
+    if (exp < Date.now() / 1000) revokedSessions.delete(jti)
+  }
+
   res.clearCookie(ADMIN_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'strict',
@@ -432,10 +443,12 @@ app.post('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (req
   try {
     await new Promise((resolve, reject) => {
       const fail = (message, status) => reject(Object.assign(new Error(message), { status }))
-      const bb = busboy({
-        headers: req.headers,
-        limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 }
-      })
+      let bb
+      try {
+        bb = busboy({ headers: req.headers, limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })
+      } catch (error) {
+        return fail(error.message, 400)
+      }
 
       bb.on('field', (name, val) => {
         if (name === 'path') requestedPath = val
@@ -457,7 +470,11 @@ app.post('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (req
         }
 
         const chunks = []
-        for await (const chunk of stream) chunks.push(chunk)
+        try {
+          for await (const chunk of stream) chunks.push(chunk)
+        } catch {
+          return fail('Загрузка прервана', 400)
+        }
 
         // busboy молча обрезает файл по лимиту — без этой проверки в бакет уходил бы битый файл.
         if (stream.truncated) return fail('Файл превышает допустимый размер', 413)
@@ -478,6 +495,8 @@ app.post('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (req
       // поэтому ошибкой считаем только запрос вовсе без файла.
       bb.on('close', () => { if (!fileSeen) fail('Файл не передан', 400) })
       bb.on('error', reject)
+      // Клиент оборвал соединение: pipe сам об этом не сообщает, и запрос висел бы вечно
+      req.on('aborted', () => fail('Загрузка прервана', 400))
       req.pipe(bb)
     })
 
@@ -492,10 +511,10 @@ app.delete('/upload/:bucket', requireApiKeyOrAdmin, requireKnownBucket, async (r
   if (!ensureAllowedOrigin(req, res)) return
 
   const { bucket } = req.params
-  const { path: filePath, paths } = req.body ?? {}
+  const { path: singlePath, paths } = req.body ?? {}
 
   try {
-    const keys = (Array.isArray(paths) ? paths : [filePath]).filter(Boolean).map(sanitizePath)
+    const keys = (Array.isArray(paths) ? paths : [singlePath]).filter(Boolean).map(sanitizePath)
     if (keys.length === 0 || keys.includes(null) || keys.length > 1000) {
       return res.status(400).json({ error: 'Provide valid `path` or `paths`' })
     }
