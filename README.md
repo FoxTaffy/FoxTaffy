@@ -3,7 +3,7 @@
 > **Персональный веб-сайт Fox Taffy — молодого лиса из фурри-сообщества**
 
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)](https://vuejs.org/)
-[![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 
@@ -22,83 +22,37 @@
 
 ## 🚀 Быстрый старт
 
-### Предварительные требования
-
-- Node.js версии 16.0 или выше
-- npm или yarn
-
-### Установка
-
-1. **Клонируйте репозиторий**
-   ```bash
-   git clone https://github.com/username/FoxTaffy.gay.git
-   cd FoxTaffy.gay
-   ```
-
-2. **Установите зависимости**
-   ```bash
-   npm install
-   # или
-   yarn install
-   ```
-
-3. **Запустите сервер разработки**
-   ```bash
-   npm run dev
-   # или
-   yarn dev
-   ```
-
-4. **Откройте в браузере**
-   ```
-   http://localhost:5173
-   ```
-
-### Сборка для продакшена
+Нужны Node.js 18+ и Docker.
 
 ```bash
-npm run build
-# далее
-yarn build
+npm ci
+npm run dev      # http://localhost:5000, API проксируется на локальные контейнеры
+npm test
+npm run build    # пишет в dist/, который на сервере отдаёт nginx: сборка = выкладка
 ```
 
 ## 🏗️ Архитектура проекта
 
 ```
-FoxTaffy.gay/
-├── 📁 public/              # Статические файлы
-├── 📁 src/
-│   ├── 📁 assets/          # Графические ресурсы
-│   ├── 📁 components/      # Vue компоненты
-│   │   ├── 📁 Base/        # Базовые секции главной страницы
-│   │   │   ├── 📝 Bio.vue           # Секция "О себе"
-│   │   │   ├── 👥 Communities.vue   # Мои каналы
-│   │   │   ├── 🎪 Events.vue        # Список конов
-│   │   │   ├── 💕 Felix.vue         # Секция о парне
-│   │   │   ├── 🐺 Fursuit.vue       # Информация о фурсьюте
-│   │   │   ├── 🏠 Header.vue        # Главное
-│   │   │   └── 🎭 Reference.vue     # Референс персонажа
-│   │   ├── 📁 events/      # Все посещёные мои коны
-│   │   ├── 📁 Gallery/        # Компаненты галереи
-│   │   │   ├── 📝 bd.vue         # Секция "О себе"
-│   │   │   ├── 🏠 Filter.vue     # Главное
-│   │   │   ├── 🖼️ Gallery.vue    # Фотогалерея
-│   │   │   └── 🎭 Reference.vue  # Референс персонажа
-│   │   ├── 🏠 HomeView.vue  # Главная страница
-│   │   ├── 🏠 AdminPanel.vue  # Админ панель галереи
-│   │   ├── 🎭 Taffy.vue     # История эволюции персонажа
-│   │   ├── 
-│   │   └── ❌ Error404.vue  # Страница ошибки 404
-│   ├── 📁 api/             # Слой данных: client, events, gallery, media
-│   ├── 📁 config/          # Иконки и навигация
-│   ├── 🛣️ router.js        # Конфигурация маршрутов
-│   ├── ⚙️ main.js          # Точка входа приложения
-│   ├── 📱 App.vue          # Корневой компонент
-│   ├── 📱 Base.css         # Все стили Base
-│   └── 🎨 style.css        # Глобальные стили
-├── 📄 index.html           # HTML шаблон
-└── 📋 README.md            # Этот файл
+├── api/            # upload-api: вход в админку, запись в БД, загрузка файлов
+├── db/init/        # роли и схема PostgreSQL
+├── nginx/          # боевой конфиг (deploy.sh копирует его в sites-available)
+├── scripts/        # backup.sh, перенос старой базы
+├── public/         # статические файлы
+├── src/
+│   ├── api/        # client, events, gallery, media, bloomly
+│   ├── components/ # Base/ (главная), admin/, events/, Gallery/, ui/
+│   ├── composables/
+│   ├── config/     # иконки и навигация
+│   ├── data/       # тексты страниц /taffy и /felix
+│   ├── utils/
+│   ├── Base.css    # общие классы
+│   └── style.css   # токены и базовый слой
+└── tests/
 ```
+
+Значки FontAwesome регистрируются в `src/config/icons.js`. Библиотека заменяет `<i>` на `<svg>`,
+поэтому `v-if`, `:class` и `:key` вешаются на обёртку, а не на сам `<i>`.
 
 ## 🎨 Дизайн-система
 
@@ -116,7 +70,7 @@ FoxTaffy.gay/
 ### Типографика
 
 - **Основной шрифт**: [Nunito](https://fonts.google.com/specimen/Nunito)
-- **Размеры**: 300, 400, 600, 700, 800
+- **Размеры**: 400, 600, 700, 800
 - **Начертания**: Regular, Semi-Bold, Bold, Extra-Bold
 
 ## 🧩 Технологии
@@ -132,7 +86,7 @@ FoxTaffy.gay/
 
 - **CSS Animations** — плавные анимации при скролле
 - **Intersection Observer API** — для анимаций при появлении элементов
-- **LocalStorage** — сохранение лайков и настроек
+- **LocalStorage** — настройка NSFW и позиция чтения
 
 ### Хостинг медиа
 
@@ -196,96 +150,6 @@ docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" 
 - **Any Furry Fest V** — отчёт с крупнейшего фурри-фестиваля
 - **Foxwood: Back to 2000s** — ретро-мероприятие в лесной тематике
 - **Другое** — Остальные коны на которых был Тэффи
-
-## 🔧 Разработка
-
-### Структура компонентов
-
-```vue
-<!-- Пример базового компонента -->
-<template>
-  <div class="section" v-scroll-animation>
-    <h2 class="section-title">{{ title }}</h2>
-    <div class="section-content">
-      <slot />
-    </div>
-  </div>
-</template>
-
-<script>
-export default {
-  name: 'BaseSection',
-  props: {
-    title: {
-      type: String,
-      required: true
-    }
-  }
-}
-</script>
-```
-
-### Директивы
-
-- `v-scroll-animation` — автоматические анимации при появлении элементов
-
-## 🌟 Особенности реализации
-
-### Анимации при скролле
-```javascript
-app.directive('scroll-animation', {
-  mounted: function (el) {
-    el.style.opacity = '0'
-    el.style.transform = 'translateY(20px)'
-    
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          el.style.opacity = '1'
-          el.style.transform = 'translateY(0)'
-          observer.unobserve(el)
-        }
-      })
-    }, { threshold: 0.1 })
-    
-    observer.observe(el)
-  }
-})
-```
-
-### Сохранение позиции скролла
-Маршрутизатор автоматически сохраняет позицию скролла при навигации между страницами.
-
-## 📈 SEO и производительность
-
-- ✅ Семантическая разметка HTML5
-- ✅ Мета-теги для социальных сетей
-- ✅ Адаптивные изображения
-- ✅ Ленивая загрузка контента
-- ✅ Оптимизированные шрифты
-- ✅ Минификация CSS и JS
-
-## 🚀 Деплой
-
-### Подготовка к продакшену
-
-1. Обновите базовые URL в конфигурации
-2. Проверьте все ссылки на медиа-файлы
-3. Запустите сборку: `npm run build`
-4. Загрузите содержимое папки `dist/` на сервер
-
-### Настройка сервера
-
-Добавьте `.htaccess` для корректной работы Vue Router:
-
-```apache
-RewriteEngine On
-RewriteBase /
-RewriteRule ^index\.html$ - [L]
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule . /index.html [L]
-```
 
 ## 🤝 Участие в проекте
 

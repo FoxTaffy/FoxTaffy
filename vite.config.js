@@ -16,9 +16,10 @@ export default defineConfig({
     ]
   },
   // esbuild встроен в Vite — быстрее terser в 20×, без доп. зависимостей.
-  // drop: ['console', 'debugger'] убирает все console.log из prod-бандла.
+  // Из prod-бандла убирается только отладочный вывод: ошибки и предупреждения остаются.
   esbuild: {
-    drop: ['console', 'debugger']
+    drop: ['debugger'],
+    pure: ['console.log', 'console.info', 'console.debug']
   },
   build: {
     target: 'esnext',
@@ -41,10 +42,8 @@ export default defineConfig({
   },
   server: {
     port: 5000,
-    host: true,
-    fs: {
-      strict: false
-    },
+    // Доступ из сети включается явно: npm run dev -- --host
+
     proxy: {
       // PostgREST (local dev)
       '/rest/v1': {
