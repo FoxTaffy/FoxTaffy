@@ -86,7 +86,8 @@ export function useAdminCatalog(notify) {
     try {
       const result = await task()
       await load({ silent: true })
-      if (successMessage) notify(successMessage, 'success')
+      const message = typeof successMessage === 'function' ? successMessage() : successMessage
+      if (message) notify(message, 'success')
       return { ok: true, result }
     } catch (err) {
       // 401: сессия истекла — об этом уже сообщает оболочка и показывает форму входа
@@ -138,15 +139,17 @@ export function useAdminCatalog(notify) {
       thumbnail_url: form.thumbnailUrl || form.imageUrl.trim(),
       is_nsfw: form.isNsfw
     }
+    let partial = false
     return mutate(async () => {
       const art = await furryApi.addFurryArt(data)
       const links = await Promise.allSettled([
         form.tags.length ? furryApi.addArtTags(art.id, form.tags) : null,
         form.characters.length ? furryApi.addArtCharacters(art.id, form.characters) : null
       ])
-      if (links.some(link => link.status === 'rejected')) notify('Арт добавлен, но теги или персонажи сохранились не полностью', 'warning')
+      partial = links.some(link => link.status === 'rejected')
+      if (partial) notify('Арт добавлен, но теги или персонажи сохранились не полностью', 'warning')
       return art
-    }, 'Арт добавлен')
+    }, () => (partial ? '' : 'Арт добавлен'))
   }
 
   // Дату отправляем только если её изменили: иначе точное время загрузки подменялось полуночью

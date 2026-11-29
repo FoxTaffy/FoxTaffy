@@ -58,6 +58,9 @@ const DEFAULT_DESCRIPTIONS = {
   market: 'Маркет товаров и услуг для фурри-сообщества.'
 }
 
+// Общие папки загрузок (баннеры, логотипы): их нельзя удалять вместе с одним мероприятием
+export const isReservedFolder = (folder) => ['banners', 'avatars', 'temp'].includes(folder)
+
 const toDate = (value) => {
   if (value === null || value === undefined || value === '') return null
   const date = new Date(value)
@@ -66,7 +69,7 @@ const toDate = (value) => {
 
 // Дата без времени ('2025-08-01' или ISO) → полночь по местному времени: иначе UTC-полночь
 // «сегодняшнего» события уже в прошлом и оно мгновенно считалось завершённым.
-const toLocalDay = (value) => {
+export const toLocalDay = (value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ''))
   if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
   const date = toDate(value)
@@ -92,24 +95,13 @@ export const toDateInput = (value) => {
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
 }
 
-export const eventYear = (event) => toDate(event?.event_date)?.getFullYear() ?? null
+export const eventYear = (event) => toLocalDay(event?.event_date)?.getFullYear() ?? null
 
 export const dateParts = (value) => {
-  const date = toDate(value)
+  const date = toLocalDay(value)
   return date
     ? { month: MONTHS[date.getMonth()], day: date.getDate(), year: date.getFullYear() }
     : { month: '—', day: '—', year: '' }
-}
-
-export function formatDateRange(start, end) {
-  const from = toDate(start)
-  const to = toDate(end)
-  if (!from || !to) return ''
-  const fromLabel = `${from.getDate()} ${MONTHS[from.getMonth()]}`
-  const toLabel = `${to.getDate()} ${MONTHS[to.getMonth()]}`
-  return from.getMonth() === to.getMonth()
-    ? `${from.getDate()}–${to.getDate()} ${MONTHS[from.getMonth()]}`
-    : `${fromLabel} – ${toLabel}`
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -167,6 +159,15 @@ export function eventDescription(event, maxLength = 110) {
     || DEFAULT_DESCRIPTIONS[event.event_type]
     || 'Интересное мероприятие для нашего сообщества.'
   return text.length > maxLength ? `${text.slice(0, maxLength).replace(/\s+\S*$/, '')}…` : text
+}
+
+/** Подпись участия: «Посетил» только если это правда отмечено. */
+export function participationLabel(event) {
+  const statuses = parseAttendance(event?.attendance_status)
+  if (statuses.includes('cancelled')) return 'Отменено'
+  if (statuses.includes('missed')) return 'Пропустил'
+  if (isUpcoming(event)) return statuses.some(status => status !== 'planning') ? 'Буду участвовать' : 'Планирую'
+  return statuses.includes('attended') ? 'Посетил' : 'Прошло'
 }
 
 // Форматы: 'attended' | '["vip","volunteer"]' | '{"status":"attended","roles":["vip"]}' | массив

@@ -5212,6 +5212,7 @@
 
 /* Экран входа */
 .login { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+.login.is-over { position: fixed; inset: 0; z-index: 2500; min-height: 0; overflow-y: auto; background: var(--bg-dark); }
 .login-card { display: grid; gap: 1rem; width: min(24rem, 100%); padding: 2.25rem; text-align: center; }
 .login-card h1, .login-card p { margin: 0; }
 

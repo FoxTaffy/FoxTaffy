@@ -12,8 +12,8 @@
     </div>
 
     <label class="form-field">
-      <span class="form-label">Площадка</span>
-      <input v-model="form.location" class="input" type="text" placeholder="Название площадки, адрес" maxlength="200">
+      <span class="form-label is-required">Площадка</span>
+      <input v-model="form.location" class="input" type="text" placeholder="Название площадки, адрес" maxlength="200" required>
     </label>
 
     <label class="form-field">

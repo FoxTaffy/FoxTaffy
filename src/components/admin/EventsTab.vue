@@ -111,11 +111,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { notify } from '@/composables/useAdminNotify.js'
 import { useEventForm } from '@/composables/useEventForm.js'
 import { useEventsAdmin } from '@/composables/useEventsAdmin.js'
-import { ATTENDANCE, EVENT_TYPES, eventImage, overallRating, parseAttendance } from '@/utils/eventUtils.js'
+import { ATTENDANCE, EVENT_TYPES, eventImage, overallRating, parseAttendance, toLocalDay } from '@/utils/eventUtils.js'
 import ConfirmDialog from './ConfirmDialog.vue'
 import BloomlyPicker from './events/BloomlyPicker.vue'
 import EventWizard from './events/EventWizard.vue'
@@ -138,15 +138,17 @@ const edit = (event, step) => wizard.openFor(event, step)
 // Баннер, а если файла нет — логотип: часть старых файлов утеряна
 const broken = reactive(new Set())
 const cover = (event) => [event.meta_image, eventImage(event)].find(url => url && !broken.has(url))
-const formatDay = (value) => (value ? new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const formatDay = (value) => (value ? toLocalDay(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
 function fromBloomly({ values, files }) {
   bloomlyOpen.value = false
   wizard.openDraft(values, files)
 }
 
-async function onSaved(saved) {
-  await load({ silent: true })
+// Перечитываем после любого закрытия: при частичном сбое событие уже могло измениться
+watch(() => wizard.open.value, (isOpen) => { if (!isOpen) load({ silent: true }) })
+
+function onSaved(saved) {
   notify(`Мероприятие «${saved.name}» сохранено`, 'success')
 }
 

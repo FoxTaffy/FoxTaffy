@@ -15,6 +15,8 @@ export function onAdminUnauthorized(listener) {
   return () => unauthorizedListeners.delete(listener)
 }
 
+export const reportUnauthorized = () => unauthorizedListeners.forEach(listener => listener())
+
 async function parseJson(response) {
   const text = await response.text()
   if (!text) return null
@@ -41,7 +43,7 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401 && path.startsWith('/admin/db/')) {
-      unauthorizedListeners.forEach(listener => listener())
+      reportUnauthorized()
     }
     // 23503 — нарушение внешнего ключа: запись ещё используется
     const message = data?.code === '23503'

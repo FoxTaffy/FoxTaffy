@@ -38,8 +38,8 @@
     </div>
 
     <div class="form-grid">
-      <ImageUploader v-model="form.avatar_url" folder="events/avatars" variant="avatar" label="Логотип" hint="Загрузить" @error="notify($event, 'error')" />
-      <ImageUploader v-model="form.meta_image" folder="events/banners" variant="banner" label="Баннер" hint="Перетащите баннер или нажмите" @error="notify($event, 'error')" />
+      <ImageUploader v-model="form.avatar_url" folder="events/avatars" variant="avatar" label="Логотип" hint="Загрузить" @uploaded="trackUpload" @error="notify($event, 'error')" />
+      <ImageUploader v-model="form.meta_image" folder="events/banners" variant="banner" label="Баннер" hint="Перетащите баннер или нажмите" @uploaded="trackUpload" @error="notify($event, 'error')" />
     </div>
 
     <label class="form-field">
@@ -84,5 +84,5 @@ import { notify } from '@/composables/useAdminNotify.js'
 import { ATTENDANCE, EVENT_TYPES } from '@/utils/eventUtils.js'
 import ImageUploader from '../ImageUploader.vue'
 
-const { form, rangeValid, slugValid, autoSlug } = inject(EVENT_FORM_KEY)
+const { form, rangeValid, slugValid, autoSlug, trackUpload } = inject(EVENT_FORM_KEY)
 </script>

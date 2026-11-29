@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getAdminSession, loginAdmin, logoutAdmin, onAdminUnauthorized } from '@/utils/adminAuth.js'
 
 /** Серверная сессия администратора: проверка при открытии, вход, выход и реакция на истёкшую куку. */
@@ -8,6 +8,9 @@ export function useAdminSession({ onExpired } = {}) {
   const busy = ref(false)
   const code = ref('')
   const error = ref('')
+  // Консоль остаётся смонтированной после первого входа; сбрасывается только явным выходом
+  const entered = ref(false)
+  watch(authenticated, (value) => { if (value) entered.value = true })
 
   async function login() {
     if (busy.value || !code.value.trim()) return
@@ -31,6 +34,7 @@ export function useAdminSession({ onExpired } = {}) {
       // сервер недоступен — локальное состояние всё равно сбрасываем
     }
     authenticated.value = false
+    entered.value = false
   }
 
   const stopListening = onAdminUnauthorized(() => {
@@ -45,5 +49,5 @@ export function useAdminSession({ onExpired } = {}) {
   })
   onBeforeUnmount(stopListening)
 
-  return { authenticated, checking, busy, code, error, login, logout }
+  return { authenticated, entered, checking, busy, code, error, login, logout }
 }

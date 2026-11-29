@@ -30,6 +30,7 @@
 
 <script setup>
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { setScrollLock } from '@/utils/scrollLock.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -45,7 +46,8 @@ const dialog = ref(null)
 const titleId = useId()
 let previousFocus = null
 
-const lockScroll = (locked) => document.documentElement.classList.toggle('scroll-lock', locked)
+const owner = Symbol('modal')
+const lockScroll = (locked) => setScrollLock(owner, locked)
 
 watch(() => props.open, async (open) => {
   lockScroll(open)

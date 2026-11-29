@@ -1,30 +1,7 @@
 <template>
   <div v-if="checking" class="login"><div class="spinner" role="status" aria-label="Проверка сессии"></div></div>
 
-  <div v-else-if="!authenticated" class="login">
-    <form class="card login-card" @submit.prevent="login">
-      <div>
-        <h1>Fox Taffy</h1>
-        <p class="text-muted">Вход в админку</p>
-      </div>
-
-      <label class="field">
-        <i class="fas fa-key"></i>
-        <input v-model="code" type="password" placeholder="Код доступа" autocomplete="current-password" aria-label="Код доступа" autofocus>
-      </label>
-
-      <p v-if="error" class="alert-error" role="alert"><i class="fas fa-exclamation-triangle"></i>{{ error }}</p>
-
-      <button type="submit" class="btn btn-primary" :disabled="!code.trim() || busy">
-        <span v-if="busy" class="spinner spinner-sm"></span>
-        <span v-else><i class="fas fa-sign-in-alt"></i></span>
-        Войти
-      </button>
-      <router-link to="/" class="btn"><i class="fas fa-arrow-left"></i> На главную</router-link>
-    </form>
-  </div>
-
-  <div v-else class="console">
+  <div v-if="entered" class="console" :inert="!authenticated">
     <header class="console-bar">
       <strong class="console-brand">Fox Taffy</strong>
 
@@ -57,6 +34,32 @@
       <slot />
     </main>
   </div>
+
+  <!-- Поверх окон: после истечения сессии заполненные формы остаются под экраном входа -->
+  <Teleport to="body" :disabled="!entered">
+    <div v-if="!checking && !authenticated" class="login" :class="{ 'is-over': entered }">
+      <form class="card login-card" @submit.prevent="login">
+        <div>
+          <h1>Fox Taffy</h1>
+          <p class="text-muted">Вход в админку</p>
+        </div>
+
+        <label class="field">
+          <i class="fas fa-key"></i>
+          <input v-model="code" type="password" placeholder="Код доступа" autocomplete="current-password" aria-label="Код доступа" autofocus>
+        </label>
+
+        <p v-if="error" class="alert-error" role="alert"><i class="fas fa-exclamation-triangle"></i>{{ error }}</p>
+
+        <button type="submit" class="btn btn-primary" :disabled="!code.trim() || busy">
+          <span v-if="busy" class="spinner spinner-sm"></span>
+          <span v-else><i class="fas fa-sign-in-alt"></i></span>
+          Войти
+        </button>
+        <router-link to="/" class="btn"><i class="fas fa-arrow-left"></i> На главную</router-link>
+      </form>
+    </div>
+  </Teleport>
 
   <Teleport to="body">
     <div class="toast-stack" aria-live="polite">
@@ -103,7 +106,7 @@ const TOAST_ICONS = {
   info: 'fas fa-info-circle'
 }
 
-const { authenticated, checking, busy, code, error, login, logout } =
+const { authenticated, entered, checking, busy, code, error, login, logout } =
   useAdminSession({ onExpired: () => notify('Сессия истекла, войдите снова', 'warning') })
 
 // Класс на <html>, чтобы тема доставала и до окон и тостов, вынесенных в <body>.

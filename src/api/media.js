@@ -1,10 +1,10 @@
 // Загрузка файлов через upload-api: оптимизация, миниатюры и структура папок.
 // Папки events/… попадают в бакет convent, остальное — в gallery.
 
+import { encodeImage, toFile } from '../utils/imageEncode.js'
+import { reportUnauthorized } from '../utils/adminAuth.js'
+
 const DEFAULT_BUCKET = 'convent'
-const THUMBNAIL_MAX_WIDTH = 300
-const THUMBNAIL_MAX_HEIGHT = 300
-const THUMBNAIL_QUALITY = 0.7
 
 // Публичный адрес файлов (nginx)
 const MEDIA_URL = import.meta.env.VITE_MEDIA_URL || '/media'
@@ -105,164 +105,18 @@ const getEventFolderPath = (eventIdentifier, type = 'original') => {
 // УТИЛИТЫ ДЛЯ РАБОТЫ С ИЗОБРАЖЕНИЯМИ
 // ============================================
 
-/**
- * Создание миниатюры изображения с помощью Canvas API
- * @param {File} file - Исходный файл изображения
- * @param {number} maxWidth - Максимальная ширина миниатюры
- * @param {number} maxHeight - Максимальная высота миниатюры
- * @param {number} quality - Качество JPEG (0-1)
- * @returns {Promise<Blob>} Blob с миниатюрой
- */
-const createThumbnailBlob = (file, maxWidth = THUMBNAIL_MAX_WIDTH, maxHeight = THUMBNAIL_MAX_HEIGHT, quality = THUMBNAIL_QUALITY) => {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    const reader = new FileReader()
+const THUMBNAIL = { side: 300, quality: 0.7 }
+const KEEP_AS_IS_BELOW = 300 * 1024
+const COMPRESS_ABOVE = 2 * 1024 * 1024
+const MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
-    reader.onload = (e) => {
-      img.src = e.target.result
-    }
-
-    reader.onerror = () => {
-      reject(new Error('Ошибка чтения файла'))
-    }
-
-    img.onload = () => {
-      try {
-        // Вычисляем новые размеры с сохранением пропорций
-        let { width, height } = img
-
-        if (width > maxWidth || height > maxHeight) {
-          const aspectRatio = width / height
-
-          if (width > height) {
-            width = maxWidth
-            height = Math.round(width / aspectRatio)
-          } else {
-            height = maxHeight
-            width = Math.round(height * aspectRatio)
-          }
-        }
-
-        // Создаем canvas и рисуем изображение
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-
-        const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, width, height)
-
-        // Конвертируем canvas в blob
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              resolve(blob)
-            } else {
-              reject(new Error('Ошибка создания миниатюры'))
-            }
-          },
-          'image/jpeg',
-          quality
-        )
-      } catch (error) {
-        reject(error)
-      }
-    }
-
-    img.onerror = () => {
-      reject(new Error('Ошибка загрузки изображения'))
-    }
-
-    reader.readAsDataURL(file)
-  })
-}
-
-/**
- * Оптимизация изображения (сжатие с адаптивным качеством и размером)
- * @param {File} file - Исходный файл
- * @param {number} quality - Базовое качество (0-1)
- * @returns {Promise<Blob>} Оптимизированное изображение
- */
+/** Сжимает крупные картинки. GIF и мелкие файлы отдаёт как есть. */
 const optimizeImage = async (file, quality = 0.8) => {
-  const MAX_FILE_SIZE = 2 * 1024 * 1024 // 2 МБ
-  const MIN_FILE_SIZE = 300 * 1024 // 300 КБ
-  const MAX_DIMENSION = 2000 // Максимальная ширина/высота
-
-  // Оптимизируем все файлы больше MIN_FILE_SIZE
-  if (file.size < MIN_FILE_SIZE) {
-    return file
-  }
-
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    const reader = new FileReader()
-
-    reader.onload = (e) => {
-      img.src = e.target.result
-    }
-
-    reader.onerror = () => {
-      reject(new Error('Ошибка чтения файла'))
-    }
-
-    img.onload = () => {
-      let width = img.width
-      let height = img.height
-      let targetQuality = quality
-
-      // Ограничиваем размеры изображения
-      if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
-        const scale = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height)
-        width = Math.round(width * scale)
-        height = Math.round(height * scale)
-        console.log(`📐 Уменьшаем размеры до: ${width}x${height}`)
-      }
-
-      // Если файл больше 2 МБ, нужно сжать агрессивнее
-      if (file.size > MAX_FILE_SIZE) {
-        console.log(`📦 Файл ${(file.size / 1024 / 1024).toFixed(2)} МБ > 2 МБ, сжимаем агрессивнее...`)
-
-        // Вычисляем коэффициент сжатия
-        const compressionRatio = Math.sqrt(MAX_FILE_SIZE / file.size)
-
-        // Дополнительно уменьшаем размеры
-        width = Math.round(width * compressionRatio)
-        height = Math.round(height * compressionRatio)
-
-        // Снижаем качество
-        targetQuality = Math.max(0.6, quality * compressionRatio)
-
-        console.log(`📐 Новые размеры: ${width}x${height}, качество: ${(targetQuality * 100).toFixed(0)}%`)
-      }
-
-      const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
-
-      const ctx = canvas.getContext('2d')
-      ctx.drawImage(img, 0, 0, width, height)
-
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            console.log(`✅ Сжато: ${(file.size / 1024 / 1024).toFixed(2)} МБ → ${(blob.size / 1024 / 1024).toFixed(2)} МБ`)
-
-            // Если оптимизация увеличила размер, возвращаем оригинал
-            resolve(blob.size < file.size ? blob : file)
-          } else {
-            reject(new Error('Ошибка оптимизации'))
-          }
-        },
-        'image/jpeg',
-        targetQuality
-      )
-    }
-
-    img.onerror = () => {
-      reject(new Error('Ошибка загрузки изображения'))
-    }
-
-    reader.readAsDataURL(file)
-  })
+  if (file.type === 'image/gif' || file.size < KEEP_AS_IS_BELOW) return file
+  const heavy = file.size > COMPRESS_ABOVE
+  const blob = await encodeImage(file, { side: heavy ? 1600 : 2000, quality: heavy ? Math.min(quality, 0.75) : quality })
+  // Если перекодирование увеличило размер, оставляем оригинал
+  return blob.size < file.size ? toFile(blob, file.name) : file
 }
 
 // ============================================
@@ -287,12 +141,9 @@ export const mediaApi = {
       const randomString = Math.random().toString(36).substring(2, 15)
       const fileName = `${folder}/${timestamp}_${randomString}.${fileExtension}`
 
-      console.log(`📤 Загружаем файл в хранилище [${bucketName}]:`, fileName)
 
-      // Проверяем размер файла (максимум 5MB)
-      const maxSize = 5 * 1024 * 1024
-      if (file.size > maxSize) {
-        throw new Error(`Файл слишком большой. Максимальный размер: ${Math.round(maxSize / 1024 / 1024)}MB`)
+      if (file.size > MAX_UPLOAD_SIZE) {
+        throw new Error(`Файл слишком большой. Максимальный размер: ${Math.round(MAX_UPLOAD_SIZE / 1024 / 1024)}MB`)
       }
 
       // Симуляция прогресса
@@ -311,6 +162,7 @@ export const mediaApi = {
         body: formData
       })
 
+      if (uploadResponse.status === 401) reportUnauthorized()
       if (!uploadResponse.ok) {
         const errData = await uploadResponse.json().catch(() => ({}))
         throw new Error(`Ошибка загрузки: ${errData.error || uploadResponse.statusText}`)
@@ -324,7 +176,6 @@ export const mediaApi = {
 
       if (onProgress) onProgress(100)
 
-      console.log(`✅ Файл успешно загружен в хранилище [${bucketName}]:`, publicUrl)
 
       return {
         url: publicUrl,
@@ -350,7 +201,6 @@ export const mediaApi = {
    */
   async uploadImageWithThumbnail(file, folder = 'arts', onProgress = null) {
     try {
-      console.log('🖼️ Загружаем изображение с созданием миниатюры...')
 
       // Определяем идентификатор события из folder
       let eventIdentifier = null
@@ -373,31 +223,23 @@ export const mediaApi = {
       // Обновляем прогресс
       if (onProgress) onProgress(5)
 
-      // 1. Оптимизируем оригинал если нужно
-      console.log('🔄 Оптимизируем оригинальное изображение...')
-      const optimizedOriginal = await optimizeImage(file, 0.8)
+      const originalFile = await optimizeImage(file, 0.85)
       if (onProgress) onProgress(20)
 
-      // 2. Создаем миниатюру
-      console.log('🔄 Создаем миниатюру...')
-      const thumbnailBlob = await createThumbnailBlob(file, THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT, THUMBNAIL_QUALITY)
+      const thumbnailBlob = await encodeImage(file, THUMBNAIL)
       if (onProgress) onProgress(40)
 
       // 3. Загружаем оригинал
-      console.log('📤 Загружаем оригинал...')
-      const originalFile = new File([optimizedOriginal], file.name, { type: 'image/jpeg' })
       const originalResult = await this.uploadFile(originalFile, originalFolder, (progress) => {
         if (onProgress) onProgress(40 + (progress * 0.3)) // 40-70%
       })
 
       // 4. Загружаем миниатюру
-      console.log('📤 Загружаем миниатюру...')
-      const thumbnailFile = new File([thumbnailBlob], `thumb_${file.name}`, { type: 'image/jpeg' })
+      const thumbnailFile = toFile(thumbnailBlob, `thumb_${file.name}`)
       const thumbnailResult = await this.uploadFile(thumbnailFile, thumbnailFolder, (progress) => {
         if (onProgress) onProgress(70 + (progress * 0.3)) // 70-100%
       })
 
-      console.log('✅ Изображение и миниатюра успешно загружены!')
 
       return {
         original: {
@@ -433,10 +275,6 @@ export const mediaApi = {
    */
   async uploadEventPhotos(files, eventIdentifier, onProgress = null) {
     try {
-      const displayName = typeof eventIdentifier === 'object'
-        ? (eventIdentifier.name || eventIdentifier.slug || eventIdentifier.id)
-        : eventIdentifier
-      console.log(`📸 Загружаем ${files.length} фотографий для мероприятия ${displayName}...`)
 
       const results = []
       const totalFiles = files.length
@@ -444,7 +282,6 @@ export const mediaApi = {
       for (let i = 0; i < files.length; i++) {
         const file = files[i]
 
-        console.log(`📤 Загружаем фото ${i + 1}/${totalFiles}: ${file.name}`)
 
         const result = await this.uploadImageWithThumbnail(
           file,
@@ -468,7 +305,6 @@ export const mediaApi = {
         })
       }
 
-      console.log(`✅ Все ${totalFiles} фотографий успешно загружены!`)
       return results
 
     } catch (error) {
@@ -486,10 +322,6 @@ export const mediaApi = {
    */
   async uploadPurchasePhoto(file, eventIdentifier, purchaseId = null) {
     try {
-      const displayName = typeof eventIdentifier === 'object'
-        ? (eventIdentifier.name || eventIdentifier.slug || eventIdentifier.id)
-        : eventIdentifier
-      console.log(`📸 Загружаем фото покупки для мероприятия ${displayName}...`)
 
       // Проверяем, что у нас есть идентификатор события
       if (!eventIdentifier) {
@@ -508,12 +340,11 @@ export const mediaApi = {
 
       // Оптимизируем изображение
       const optimizedImage = await optimizeImage(file, 0.75)
-      const optimizedFile = new File([optimizedImage], fileName, { type: 'image/jpeg' })
+      const optimizedFile = toFile(optimizedImage, fileName)
 
       // Загружаем файл
       const result = await this.uploadFile(optimizedFile, purchasesFolder)
 
-      console.log('✅ Фото покупки успешно загружено')
       return {
         url: result.url,
         path: result.path,
@@ -534,7 +365,6 @@ export const mediaApi = {
    */
   async deleteFile(filePath, bucketName = DEFAULT_BUCKET) {
     try {
-      console.log(`🗑️ Удаляем файл из хранилища [${bucketName}]:`, filePath)
 
       const response = await fetch(`${UPLOAD_API_URL}/${bucketName}`, {
         method: 'DELETE',
@@ -542,12 +372,12 @@ export const mediaApi = {
         body: JSON.stringify({ path: filePath })
       })
 
+      if (response.status === 401) reportUnauthorized()
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}))
         throw new Error(`Ошибка удаления: ${errData.error || response.statusText}`)
       }
 
-      console.log('✅ Файл успешно удален из хранилища')
       return true
 
     } catch (error) {
@@ -563,10 +393,6 @@ export const mediaApi = {
    */
   async deleteEventFiles(eventIdentifier) {
     try {
-      const displayName = typeof eventIdentifier === 'object'
-        ? (eventIdentifier.name || eventIdentifier.slug || eventIdentifier.id)
-        : eventIdentifier
-      console.log(`🗑️ Удаляем все файлы мероприятия ${displayName}...`)
 
       const bucketName = 'convent'
 
@@ -603,7 +429,6 @@ export const mediaApi = {
       const files = await listResponse.json()
 
       if (!files || files.length === 0) {
-        console.log('📁 Нет файлов для удаления')
         return true
       }
 
@@ -622,113 +447,13 @@ export const mediaApi = {
         return false
       }
 
-      console.log(`✅ Удалено ${files.length} файлов мероприятия ${displayName}`)
       return true
 
     } catch (error) {
       console.error('❌ Ошибка удаления файлов мероприятия:', error)
       return false
     }
-  },
-
-  /**
-   * Получение информации о файле-изображении (размеры, тип, размер)
-   * @param {File} file - Файл изображения
-   * @returns {Promise<Object>} Объект с width, height, size, type, name
-   */
-  getFileInfo(file) {
-    return new Promise((resolve) => {
-      if (!file || !file.type.startsWith('image/')) {
-        resolve({ width: null, height: null, size: file?.size || 0, type: file?.type || '', name: file?.name || '' })
-        return
-      }
-      const img = new Image()
-      const url = URL.createObjectURL(file)
-      img.onload = () => {
-        URL.revokeObjectURL(url)
-        resolve({ width: img.naturalWidth, height: img.naturalHeight, size: file.size, type: file.type, name: file.name })
-      }
-      img.onerror = () => {
-        URL.revokeObjectURL(url)
-        resolve({ width: null, height: null, size: file.size, type: file.type, name: file.name })
-      }
-      img.src = url
-    })
-  },
-
-  /**
-   * Валидация файла перед загрузкой
-   * @param {File} file - Файл для проверки
-   * @returns {Object} Результат валидации
-   */
-  validateFile(file) {
-    const errors = []
-
-    const maxSize = 5 * 1024 * 1024 // 5MB
-    if (file.size > maxSize) {
-      errors.push(`Файл слишком большой. Максимум: ${Math.round(maxSize / 1024 / 1024)}MB`)
-    }
-
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-    if (!allowedTypes.includes(file.type)) {
-      errors.push('Неподдерживаемый формат. Разрешены: JPG, PNG, GIF, WebP')
-    }
-
-    if (!file.name || file.name.length === 0) {
-      errors.push('Отсутствует имя файла')
-    }
-
-    return {
-      isValid: errors.length === 0,
-      errors: errors
-    }
-  },
-
-  /**
-   * Проверка существования bucket
-   * @param {string} bucketName - Имя bucket
-   * @returns {Promise<boolean>} Существует ли bucket
-   */
-  async checkBucketExists(bucketName = DEFAULT_BUCKET) {
-    try {
-      const response = await fetch(`${UPLOAD_API_URL}/buckets`, apiFetchOptions())
-      if (!response.ok) return false
-      const data = await response.json()
-      const bucketExists = data.some(b => b.name === bucketName)
-      console.log(`🪣 Bucket "${bucketName}" ${bucketExists ? 'существует' : 'не найден'}`)
-      return bucketExists
-    } catch (error) {
-      console.error('❌ Ошибка проверки bucket:', error)
-      return false
-    }
   }
-}
-
-// ============================================
-// УТИЛИТЫ
-// ============================================
-
-/**
- * Форматирование размера файла
- * @param {number} bytes - Размер в байтах
- * @returns {string} Читаемый размер
- */
-export const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes'
-
-  const k = 1024
-  const sizes = ['Bytes', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-}
-
-/**
- * Проверка поддержки браузером File API
- * @returns {boolean} Поддерживается ли File API
- */
-export const isFileApiSupported = () => {
-  return !!(window.File && window.FileReader && window.FileList && window.Blob)
 }
 
 // ============================================

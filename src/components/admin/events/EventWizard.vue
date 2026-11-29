@@ -15,6 +15,7 @@
       </button>
     </nav>
 
+    <p v-if="wizard.problem.value && !wizard.loading.value" class="hint is-danger" role="status">{{ wizard.problem.value }}</p>
     <div v-if="wizard.loading.value" class="state-box"><div class="spinner"></div></div>
     <component :is="STEP_VIEWS[wizard.step.value]" v-else />
 
@@ -23,7 +24,7 @@
       <span class="grow"></span>
       <button type="button" class="btn" :disabled="wizard.saving.value" @click="requestClose">Отмена</button>
       <button v-if="!isLast" type="button" class="btn" :disabled="!wizard.basicsValid.value" @click="move(1)">Далее <i class="fas fa-arrow-right"></i></button>
-      <button type="button" class="btn btn-primary" :disabled="!wizard.valid.value || wizard.saving.value || wizard.uploading.value" @click="save">
+      <button type="button" class="btn btn-primary" :disabled="!wizard.valid.value || wizard.saving.value || wizard.uploading.value || wizard.loading.value || wizard.loadFailed.value" @click="save">
         <span v-if="wizard.saving.value" class="spinner spinner-sm"></span>
         <span v-else><i class="fas fa-check"></i></span>
         {{ wizard.form.id ? 'Сохранить' : 'Создать' }}

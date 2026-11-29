@@ -1,4 +1,5 @@
-import { select, selectOne, adminDb, insert, update, remove } from './client.js'
+import { select, selectOne, adminDb, insert, update, remove, idList } from './client.js'
+import { isReservedFolder, isUpcoming, safeHttpUrl } from '../utils/eventUtils.js'
 
 const SORT = {
   date_desc: 'event_date.desc',
@@ -55,11 +56,14 @@ function cleanEvent(data) {
 
   if (!event.name || event.name.length < 3) throw new Error('Название мероприятия обязательно и должно содержать минимум 3 символа')
   if (!event.event_date) throw new Error('Дата мероприятия обязательна')
+  if (!event.location) throw new Error('Укажите площадку мероприятия')
+  if (event.official_website && !safeHttpUrl(event.official_website)) throw new Error('Сайт должен быть ссылкой вида https://…')
 
   event.slug ||= slugify(event.name)
-  event.meta_title ||= event.subtitle ? `${event.name} - ${event.subtitle}` : event.name
   return event
 }
+
+const autoMetaTitle = (event) => (event.subtitle ? `${event.name} - ${event.subtitle}` : event.name)
 
 const freeSlug = async (slug, ownId = null) => {
   const taken = await selectOne('cons', { select: 'id', slug: `eq.${slug}` })
@@ -82,8 +86,10 @@ export const eventsApi = {
       limit: limit || undefined,
       offset: offset || undefined
     }
-    if (status === 'upcoming') params.event_date = `gte.${today()}`
-    if (status === 'completed') params.event_date = `lt.${today()}`
+    // Решает последний день события: идущее многодневное ещё предстоящее
+    const lastDay = (op) => `(or(event_end_date.${op}.${today()},and(event_end_date.is.null,event_date.${op}.${today()})))`
+    if (status === 'upcoming') params.and = lastDay('gte')
+    if (status === 'completed') params.and = lastDay('lt')
 
     // Запятые и скобки — синтаксис фильтра PostgREST: без вырезания можно дописать свои условия в or=
     const term = String(search || '').replace(/[,()*%\\]/g, ' ').trim()
@@ -97,10 +103,10 @@ export const eventsApi = {
   getEventBySlug: (slug) => selectOne('cons', { select: '*', slug: `eq.${slug}` }),
 
   async getEventsStats() {
-    const events = await select('cons', { select: 'event_date,my_rating,total_spent,attendees_count' })
+    const events = await select('cons', { select: 'event_date,event_end_date,my_rating,total_spent,attendees_count' })
     const rated = events.filter(event => event.my_rating)
     const sum = (list, field) => list.reduce((total, event) => total + (Number(event[field]) || 0), 0)
-    const upcoming = events.filter(event => event.event_date >= today()).length
+    const upcoming = events.filter(isUpcoming).length
     return {
       total: events.length,
       upcoming,
@@ -114,6 +120,7 @@ export const eventsApi = {
   async createEvent(data) {
     const event = cleanEvent(data)
     event.slug = await freeSlug(event.slug)
+    event.meta_title ||= autoMetaTitle(event)
     const created = await insert('cons', event)
     if (!created) throw new Error('Мероприятие не было создано')
     return created
@@ -122,6 +129,12 @@ export const eventsApi = {
   async updateEvent(id, data) {
     const event = cleanEvent(data)
     event.slug = await freeSlug(event.slug, id)
+    // Заголовок, заданный вручную, не трогаем; автоматический следует за названием
+    if (!event.meta_title) {
+      const current = await this.getEventById(id)
+      if (current && (!current.meta_title || current.meta_title === autoMetaTitle(current))) event.meta_title = autoMetaTitle(event)
+      else delete event.meta_title
+    }
     const saved = await update('cons', id, event)
     if (!saved) throw new Error('Мероприятие не было обновлено')
     return saved
@@ -129,16 +142,21 @@ export const eventsApi = {
 
   async deleteEvent(id) {
     const event = await this.getEventById(id)
-    if (event) {
-      try {
-        const { mediaApi } = await import('./media.js')
-        await mediaApi.deleteEventFiles(event)
-      } catch (error) {
-        console.error('Файлы мероприятия не удалены:', error)
-      }
-    }
+    // Сначала запись: если она не удалится, файлы должны остаться на месте.
     // Связанные строки удаляются каскадом
     await remove('cons', { id: `eq.${id}` })
+    if (!event) return true
+
+    const folder = event.photos_folder || event.slug
+    try {
+      // Папкой могут пользоваться несколько мероприятий (старые записи) или общие загрузки
+      if (folder && !isReservedFolder(folder) && !(await selectOne('cons', { select: 'id', photos_folder: `eq.${folder}` }))) {
+        const { mediaApi } = await import('./media.js')
+        await mediaApi.deleteEventFiles({ ...event, photos_folder: folder })
+      }
+    } catch (error) {
+      console.error('Файлы мероприятия не удалены:', error)
+    }
     return true
   },
 
@@ -166,12 +184,24 @@ export const eventsApi = {
     return select('con_purchases', { select: '*', con_id: `eq.${eventId}`, order: 'purchased_at.asc' })
   },
 
+  /**
+   * Заменяет список покупок. Новые строки пишутся до удаления старых:
+   * если вставка не прошла (например, база отклонила цену), прежние покупки остаются.
+   */
   async saveEventPurchases(eventId, purchases = []) {
-    await remove('con_purchases', { con_id: `eq.${eventId}` })
+    const old = await adminDb('con_purchases', { query: { select: 'id', con_id: `eq.${eventId}` } })
+    const now = new Date().toISOString()
     const rows = purchases
       .filter(item => item.name?.trim())
-      .map(item => ({ con_id: eventId, item_name: item.name.trim(), price: Number(item.price) || 0, image_url: item.image || null }))
+      .map(item => ({
+        con_id: eventId,
+        item_name: item.name.trim(),
+        price: Number(item.price) || 0,
+        image_url: item.image || null,
+        purchased_at: item.purchasedAt || now
+      }))
     if (rows.length) await adminDb('con_purchases', { method: 'POST', body: rows })
+    if (old?.length) await remove('con_purchases', { id: idList(old.map(row => row.id)) })
     return true
   },
 

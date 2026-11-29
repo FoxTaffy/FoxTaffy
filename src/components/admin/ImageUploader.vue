@@ -37,7 +37,7 @@
 <script setup>
 import { ref } from 'vue'
 import { mediaApi } from '@/api/media.js'
-import { imageCompressionUtils } from '@/utils/imageCompressionUtils.js'
+import { encodeImage, toFile } from '@/utils/imageEncode.js'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -80,15 +80,15 @@ function fail(message) {
 async function send(file) {
   if (props.thumbnail) {
     const { original, thumbnail } = await mediaApi.uploadImageWithThumbnail(file, props.folder, value => { progress.value = Math.round(value) })
-    return { url: original.url, thumbnailUrl: thumbnail.url, size: original.size }
+    return { url: original.url, path: original.path, thumbnailUrl: thumbnail.url, size: original.size }
   }
 
   const { side, quality } = PRESETS[props.variant]
-  const blob = await imageCompressionUtils.compressImage(file, { maxWidth: side, maxHeight: side, quality, format: 'image/jpeg' })
+  const blob = file.type === 'image/gif' ? file : await encodeImage(file, { side, quality })
   progress.value = 30
-  const name = `${props.variant}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`
-  const result = await mediaApi.uploadFile(new File([blob], name, { type: 'image/jpeg' }), props.folder, value => { progress.value = 30 + Math.round(value * 0.7) })
-  return { url: result.url, size: blob.size }
+  const name = `${props.variant}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  const result = await mediaApi.uploadFile(toFile(blob, name), props.folder, value => { progress.value = 30 + Math.round(value * 0.7) })
+  return { url: result.url, path: result.path, size: blob.size }
 }
 
 async function upload(file) {
