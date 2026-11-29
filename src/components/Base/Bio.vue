@@ -33,81 +33,32 @@
           
           <!-- Единый формат профильных карточек -->
           <div class="profile-cards">
-            <a 
-              :href="tabs[activeTab].profileCard.link"
+            <a
+              v-for="card in profileCards"
+              :key="card.link"
+              :href="card.link"
               target="_blank"
               rel="noopener noreferrer"
               class="profile-card"
-              :class="tabs[activeTab].profileCard.type"
+              :class="card.type"
             >
               <div class="profile-logo">
-                <i :class="tabs[activeTab].profileCard.icon"></i>
+                <i :class="card.icon"></i>
               </div>
-              
+
               <div class="profile-info">
-                <h4 class="profile-title">{{ tabs[activeTab].profileCard.title }}</h4>
-                <div class="profile-subtitle">{{ tabs[activeTab].profileCard.subtitle }}</div>
-                
+                <h4 class="profile-title">{{ card.title }}</h4>
+                <div class="profile-subtitle">{{ card.subtitle }}</div>
+
                 <div class="profile-stats">
-                  <div 
-                    v-for="(stat, statIndex) in tabs[activeTab].profileCard.stats" 
-                    :key="'stat-'+statIndex"
-                    class="profile-stat"
-                  >
+                  <div v-for="stat in card.stats" :key="stat.value" class="profile-stat">
                     <i :class="stat.icon"></i>
                     <span>{{ stat.value }}</span>
                   </div>
                 </div>
-                
-                <div v-if="tabs[activeTab].profileCard.tags && tabs[activeTab].profileCard.tags.length > 0" class="profile-tags">
-                  <span 
-                    v-for="(tag, tagIndex) in tabs[activeTab].profileCard.tags" 
-                    :key="'tag-'+tagIndex"
-                    class="profile-tag"
-                  >
-                    {{ tag }}
-                  </span>
-                </div>
-                
-              </div>
-            </a>
-            
-            <!-- Второй аккаунт Steam (только для вкладки Игры) -->
-            <a 
-              v-if="activeTab === 1 && tabs[activeTab].secondProfileCard"
-              :href="tabs[activeTab].secondProfileCard.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="profile-card"
-              :class="tabs[activeTab].secondProfileCard.type"
-            >
-              <div class="profile-logo">
-                <i :class="tabs[activeTab].secondProfileCard.icon"></i>
-              </div>
-              
-              <div class="profile-info">
-                <h4 class="profile-title">{{ tabs[activeTab].secondProfileCard.title }}</h4>
-                <div class="profile-subtitle">{{ tabs[activeTab].secondProfileCard.subtitle }}</div>
-                
-                <div class="profile-stats">
-                  <div 
-                    v-for="(stat, statIndex) in tabs[activeTab].secondProfileCard.stats" 
-                    :key="'stat2-'+statIndex"
-                    class="profile-stat"
-                  >
-                    <i :class="stat.icon"></i>
-                    <span>{{ stat.value }}</span>
-                  </div>
-                </div>
-                
-                <div v-if="tabs[activeTab].secondProfileCard.tags && tabs[activeTab].secondProfileCard.tags.length > 0" class="profile-tags">
-                  <span 
-                    v-for="(tag, tagIndex) in tabs[activeTab].secondProfileCard.tags" 
-                    :key="'tag2-'+tagIndex"
-                    class="profile-tag"
-                  >
-                    {{ tag }}
-                  </span>
+
+                <div v-if="card.tags?.length" class="profile-tags">
+                  <span v-for="tag in card.tags" :key="tag" class="profile-tag">{{ tag }}</span>
                 </div>
               </div>
             </a>
@@ -129,7 +80,7 @@
           <i :class="stat.icon"></i>
         </div>
         <div class="stat-data">
-          <h4 :id="'counter-'+statIndex">{{ stat.value }}</h4>
+          <h4>{{ counters[statIndex] ?? stat.value }}</h4>
           <span>{{ stat.label }}</span>
         </div>
       </div>
@@ -146,6 +97,7 @@ export default {
   data() {
     return {
       activeTab: 0, // По умолчанию открыта первая вкладка
+      counters: [],
       tabs: [
         {
           name: 'Род занятий',
@@ -275,56 +227,43 @@ export default {
       ]
     }
   },
+  computed: {
+    profileCards() {
+      const tab = this.tabs[this.activeTab]
+      return [tab.profileCard, tab.secondProfileCard].filter(Boolean)
+    }
+  },
   methods: {
     setActiveTab(index) {
-      this.activeTab = index;
+      this.activeTab = index
     },
+    // Числа «набегают» от нуля, когда блок статистики показался на экране
     animateCounters() {
-      this.stats.forEach((stat, index) => {
-        const target = parseInt(stat.value.replace(/\D/g, ''));
-        const element = document.getElementById('counter-' + index);
-        if (!element) return;
-        
-        let current = 0;
-        const increment = Math.ceil(target / 50);
-        const duration = 2000;
-        const stepTime = duration / 50;
-        
-        const timer = setInterval(() => {
-          current += increment;
-          if (current >= target) {
-            clearInterval(timer);
-            element.textContent = stat.value;
-          } else {
-            element.textContent = current + (stat.value.includes('+') ? '+' : '');
-          }
-        }, stepTime);
-      });
-    },
-    initIntersectionObserver() {
-      const options = {
-        root: null,
-        rootMargin: '0px',
-        threshold: 0.2
-      };
-      
-      const observer = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            this.animateCounters();
-            observer.unobserve(entry.target);
-          }
-        });
-      }, options);
-      
-      const statsSection = document.querySelector('.bio-stats');
-      if (statsSection) observer.observe(statsSection);
+      const STEPS = 50
+      let step = 0
+      this.counterTimer = setInterval(() => {
+        step++
+        this.counters = this.stats.map(({ value }) => {
+          const target = parseInt(value, 10)
+          return step >= STEPS ? value : Math.min(target, Math.ceil(target / STEPS) * step)
+        })
+        if (step >= STEPS) clearInterval(this.counterTimer)
+      }, 40)
     }
   },
   mounted() {
-    this.$nextTick(() => {
-      this.initIntersectionObserver();
-    });
+    const stats = this.$el.querySelector('.bio-stats')
+    if (!stats) return
+    this.observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      this.observer.disconnect()
+      this.animateCounters()
+    }, { threshold: 0.2 })
+    this.observer.observe(stats)
+  },
+  beforeUnmount() {
+    this.observer?.disconnect()
+    clearInterval(this.counterTimer)
   }
 }
 </script>

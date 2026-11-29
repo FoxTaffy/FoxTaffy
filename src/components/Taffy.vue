@@ -204,168 +204,19 @@
       </div>
     </section>
 
-    <!-- ===================== LIGHTBOX ===================== -->
-    <Transition name="lb">
-      <div
-        v-if="lb"
-        class="lb"
-        role="dialog"
-        aria-modal="true"
-        @click.self="closeLightbox"
-        @pointerdown="onLbDown"
-        @pointerup="onLbUp"
-      >
-        <button class="lb-btn lb-close" aria-label="Закрыть" @click="closeLightbox">
-          <font-awesome-icon :icon="['fas', 'times']" />
-        </button>
-        <button class="lb-btn lb-prev" aria-label="Назад" :disabled="lb.index === 0" @click="stepLightbox(-1)">
-          <font-awesome-icon :icon="['fas', 'chevron-left']" />
-        </button>
-        <button
-          class="lb-btn lb-next"
-          aria-label="Вперёд"
-          :disabled="lb.index === lb.list.length - 1"
-          @click="stepLightbox(1)"
-        >
-          <font-awesome-icon :icon="['fas', 'chevron-right']" />
-        </button>
-
-        <figure class="lb-figure">
-          <img :key="current.src" :src="current.src" :alt="current.title" class="lb-img" draggable="false" />
-          <figcaption class="lb-cap">
-            <strong>{{ current.title }}</strong>
-            <span v-if="current.sub">{{ current.sub }}</span>
-            <small>{{ lb.index + 1 }} / {{ lb.list.length }}</small>
-          </figcaption>
-        </figure>
-      </div>
-    </Transition>
+    <StoryLightbox ref="lightbox" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { storageUrl } from '@/utils/storage'
+import StoryLightbox from '@/components/ui/StoryLightbox.vue'
+import { character, palette, steps, FALLBACK_ARTS } from '@/data/taffy'
 import { pluralize } from '@/utils/format'
 import { furryApi } from '@/api'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 
-// ============================================
-// ДАННЫЕ
-// ============================================
-const MAIN_BUCKET_URL = storageUrl('main', 'Taffy/')
-const lastYear = 2025
-
-const character = {
-  createdYear: 2019,
-  story: [
-    'Всем привет! Это история эволюции моей фурсоны Fox Taffy — персонажа, который стал неотъемлемой частью моей жизни и идентичности в фурри-сообществе.',
-    'За несколько лет он прошёл удивительный путь: менялись палитра, форма, стиль рисовки — вместе со мной и моим творческим поиском.'
-  ],
-  facts: [
-    { label: 'Вид', value: 'Лиса' },
-    { label: 'Создан', value: '2019' },
-    { label: 'Имя', value: 'В честь Надежды Тэффи' },
-    { label: 'Фирменное', value: 'Голубой нос, зелёные акценты' }
-  ]
-}
-
-const palette = [
-  { name: 'Мех', hex: '#F2A03D' },
-  { name: 'Нос', hex: '#3DDC97' },
-  { name: 'Уши', hex: '#9FC4E8' },
-  { name: 'Акцент', hex: '#7BD43A' },
-  { name: 'Грудь', hex: '#FFFFFF' }
-]
-
-const steps = reactive([
-  {
-    year: '2019',
-    version: 'Первоначальный дизайн',
-    artwork: `${MAIN_BUCKET_URL}2019-first-design.jpg`,
-    changes: ['Лаймово-голубые лапы и волосы', 'Очки и цветки на шее', 'Зелёное пузо', 'Первые наброски характера'],
-    notes: 'Был немного вдохновлён лапами маскота FIFA 2018 Забиваки. Имя выбрано в честь русской писательницы Надежды Тэффи, славившейся остроумием и уникальным стилем.'
-  },
-  {
-    year: '2020',
-    version: 'Доработка и первый арт',
-    artwork: `${MAIN_BUCKET_URL}2020-rework.jpg`,
-    changes: [
-      'Нос изменён с чёрного на голубой',
-      'Волосы убраны для чистоты дизайна',
-      'Изменена форма хвоста',
-      'Белый цвет лап спущен до пальцев',
-      'Белые руки для баланса'
-    ],
-    notes: 'После отзывов сообщества и размышлений о дизайне Тэффи пережил первые серьёзные изменения — период активного поиска идеального образа.'
-  },
-  {
-    year: '2021',
-    version: 'Упрощение палитры',
-    artwork: null,
-    changes: [
-      'Упрощена цветовая палитра',
-      'Улучшена читаемость персонажа',
-      'Добавлены характерные черты',
-      'Работа над узнаваемостью силуэта'
-    ],
-    notes: 'Год экспериментов с минимализмом. Понял, что иногда меньше — значит лучше.'
-  },
-  {
-    year: '2022',
-    version: 'Новый художественный стиль',
-    artwork: `${MAIN_BUCKET_URL}2022-new-style.jpg`,
-    changes: [
-      'Кардинально изменён художественный стиль',
-      'Уникальные особенности меха',
-      'Переработана цветовая палитра',
-      'Создан фирменный образ',
-      'Улучшена детализация'
-    ],
-    notes: 'Поиск собственного стиля. Начал активно работать с разными художниками, чтобы найти идеальное воплощение.'
-  },
-  {
-    year: '2023',
-    version: 'Детализация и проработка',
-    artwork: `${MAIN_BUCKET_URL}2023-detailed.jpg`,
-    changes: [
-      'Множество мелких деталей',
-      'Текстура и градиенты меха',
-      'Полная backstory персонажа',
-      'Разработаны позы и жесты',
-      'Углублена индивидуальность'
-    ],
-    notes: 'Фокус на деталях и истории. В этом году Taffy обрёл настоящую душу и характер.'
-  },
-  {
-    year: '2024',
-    version: 'Современная версия',
-    artwork: null,
-    changes: [
-      'Финальные штрихи в дизайне',
-      'Альтернативные образы и аутфиты',
-      'Мерч и стикеры',
-      'Полировка всех деталей',
-      'Reference sheet'
-    ],
-    notes: 'Текущая версия, которая теперь представляет меня в сообществе. Taffy стал символом моего творческого пути.'
-  },
-  {
-    year: '2025',
-    version: 'Планы на будущее',
-    artwork: null,
-    future: true,
-    changes: [
-      'Работа над 3D-моделью',
-      'Анимированные эмоции',
-      'VRChat-аватар',
-      'Планирование фурсьюта',
-      'Расширение вселенной персонажа'
-    ],
-    notes: 'Taffy продолжает развиваться! Впереди много интересных проектов и новых воплощений.'
-  }
-])
-
+const lastYear = Number(steps[steps.length - 1].year)
 const broken = reactive({})
 const drawnCount = computed(() => steps.filter(s => !s.future).length)
 const yearsActive = computed(() => new Date().getFullYear() - character.createdYear)
@@ -373,16 +224,6 @@ const yearsActive = computed(() => new Date().getFullYear() - character.createdY
 // ============================================
 // АРТЫ ИЗ БД (+ запасная подборка из бакета)
 // ============================================
-const FALLBACK_ARTS = [
-  { file: '1000018849.jpg', title: 'Зимний патруль', artist_name: 'MAFI-Maken' },
-  { file: '1000018852.jpg', title: 'Огни и снег', artist_name: 'FluffyWolfy' },
-  { file: '1000018853.jpg', title: 'Акварель в худи', artist_name: 'Katafalk' },
-  { file: '1000018854.jpg', title: 'Карандашный скетч', artist_name: '' }
-].map(a => {
-  const url = `${MAIN_BUCKET_URL}${a.file}`
-  return { id: `fallback-${a.file}`, title: a.title, artist_name: a.artist_name, image_url: url, thumbnail_url: url }
-})
-
 const arts = ref([])
 const loading = ref(true)
 const skelRatios = ['3/4', '1/1', '4/5', '3/4', '1/1', '4/3', '4/5', '1/1']
@@ -403,10 +244,10 @@ async function loadArts() {
 }
 
 // ============================================
-// ЛАЙТБОКС
+// СЛАЙДЫ
 // ============================================
-const lb = ref(null)
-const current = computed(() => (lb.value ? lb.value.list[lb.value.index] : null))
+const lightbox = ref(null)
+const openLightbox = (list, index) => lightbox.value.open(list, index)
 
 const stepSlides = computed(() =>
   steps
@@ -424,35 +265,6 @@ const stepSlideIndex = computed(() => {
 const artSlides = computed(() =>
   arts.value.map(a => ({ src: a.image_url, title: a.title, sub: a.artist_name ? `Автор: ${a.artist_name}` : '' }))
 )
-
-function openLightbox(list, index) {
-  lb.value = { list, index }
-  document.body.style.overflow = 'hidden'
-}
-function closeLightbox() {
-  lb.value = null
-  document.body.style.overflow = ''
-}
-function stepLightbox(d) {
-  if (!lb.value) return
-  const n = lb.value.index + d
-  if (n >= 0 && n < lb.value.list.length) lb.value.index = n
-}
-
-let downX = null
-const onLbDown = e => (downX = e.clientX)
-function onLbUp(e) {
-  if (downX === null) return
-  const dx = e.clientX - downX
-  downX = null
-  if (Math.abs(dx) > 60) stepLightbox(dx < 0 ? 1 : -1)
-}
-function onKey(e) {
-  if (!lb.value) return
-  if (e.key === 'Escape') closeLightbox()
-  else if (e.key === 'ArrowLeft') stepLightbox(-1)
-  else if (e.key === 'ArrowRight') stepLightbox(1)
-}
 
 // ============================================
 // HERO: параллакс свечения
@@ -540,7 +352,6 @@ onMounted(() => {
   requestAnimationFrame(() => (ready.value = true))
 
   window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('keydown', onKey)
   onScroll()
   loadArts()
 })
@@ -549,8 +360,6 @@ onBeforeUnmount(() => {
   revealObs?.disconnect()
   clearTimeout(copyTimer)
   window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('keydown', onKey)
-  document.body.style.overflow = ''
 })
 </script>
 
@@ -1312,92 +1121,6 @@ onBeforeUnmount(() => {
   opacity: 0.5;
 }
 
-/* ===================== LIGHTBOX ===================== */
-.lb {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgb(8 8 8 / 0.92);
-  backdrop-filter: blur(14px);
-  touch-action: pan-y;
-}
-.lb-figure {
-  margin: 0;
-  display: grid;
-  gap: 1rem;
-  justify-items: center;
-  max-width: min(1100px, 100%);
-}
-.lb-img {
-  max-width: 100%;
-  max-height: 78vh;
-  object-fit: contain;
-  border-radius: var(--radius-md);
-  box-shadow: 0 30px 90px rgb(0 0 0 / 0.7);
-  animation: lbIn 0.45s var(--ease-out);
-  user-select: none;
-}
-.lb-cap {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4rem 1rem;
-  text-align: center;
-}
-.lb-cap span {
-  color: var(--c-orange);
-}
-.lb-cap small {
-  color: var(--text-muted);
-}
-.lb-btn {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid var(--border-color-strong);
-  background: var(--surface-glass);
-  color: var(--text-light);
-  font-size: 1.05rem;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s, opacity 0.2s;
-}
-.lb-btn:hover:not(:disabled) {
-  background: rgb(var(--accent-orange-rgb) / 0.3);
-  transform: scale(1.08);
-}
-.lb-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-.lb-close {
-  top: 1.2rem;
-  right: 1.2rem;
-}
-.lb-prev {
-  left: 1.2rem;
-  top: 50%;
-  margin-top: -24px;
-}
-.lb-next {
-  right: 1.2rem;
-  top: 50%;
-  margin-top: -24px;
-}
-.lb-enter-active,
-.lb-leave-active {
-  transition: opacity 0.3s;
-}
-.lb-enter-from,
-.lb-leave-to {
-  opacity: 0;
-}
 
 /* ===================== KEYFRAMES ===================== */
 @keyframes spin {
@@ -1419,12 +1142,6 @@ onBeforeUnmount(() => {
 @keyframes shimmer {
   to {
     background-position: -200% 0;
-  }
-}
-@keyframes lbIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
   }
 }
 
@@ -1476,21 +1193,6 @@ onBeforeUnmount(() => {
   }
   .tile {
     margin-bottom: 0.7rem;
-  }
-  .lb-prev,
-  .lb-next {
-    top: auto;
-    bottom: 1.2rem;
-    margin-top: 0;
-  }
-  .lb-prev {
-    left: calc(50% - 60px);
-  }
-  .lb-next {
-    right: calc(50% - 60px);
-  }
-  .lb-figure {
-    margin-bottom: 3.5rem;
   }
   .year-pill {
     min-height: 44px;

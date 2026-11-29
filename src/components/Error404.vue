@@ -3,7 +3,7 @@
       <!-- Фоновое видео -->
       <div class="video-background">
         <video autoplay loop muted playsinline>
-          <source src="https://5e9762b1-f4cb-456c-a5a1-ee0773e66d88.selstorage.ru/404.mp4" type="video/mp4">
+          <source :src="'/media/main/felix/404.mp4'" type="video/mp4">
         </video>
         <div class="video-overlay"></div>
       </div>

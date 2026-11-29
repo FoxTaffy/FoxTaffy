@@ -107,9 +107,9 @@ import felix1 from '@/assets/Felix/Felix.jpg'
 import felix2 from '@/assets/Felix/Felix2.jpg'
 import felix3 from '@/assets/Felix/Felix3.jpg'
 import { elapsedYearsMonths, pluralize } from '@/utils/format'
+import { MET_DATE as RELATIONSHIP_START } from '@/data/felix'
 import StoryTeaser from '@/components/ui/StoryTeaser.vue'
 
-const RELATIONSHIP_START = new Date(2020, 6, 27) // 27 июля 2020
 
 export default {
   name: 'PartnerSection',
