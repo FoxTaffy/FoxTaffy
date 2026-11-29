@@ -125,6 +125,7 @@
                   <img
                     :src="currentJourney.image"
                     :alt="currentJourney.title"
+                    :style="{ objectPosition: currentJourney.imagePosition }"
                     @click="openLightbox(journeySlides, currentJourneyIndex)"
                   />
                   <figcaption class="trip-count">
@@ -139,6 +140,11 @@
                     <span class="trip-date">
                       <font-awesome-icon :icon="['fas', 'calendar-alt']" /> {{ currentJourney.date }}
                     </span>
+                    <router-link v-if="currentJourney.event" :to="currentJourney.event.to" class="pill pill-link">
+                      <font-awesome-icon :icon="['fas', 'paw']" />
+                      {{ currentJourney.event.label }}
+                      <font-awesome-icon :icon="['fas', 'arrow-right']" />
+                    </router-link>
                   </div>
                   <h3 class="trip-title">{{ currentJourney.title }}</h3>
                   <p class="trip-desc">{{ currentJourney.description }}</p>
@@ -711,6 +717,20 @@ onBeforeUnmount(() => {
   color: #101010;
   background: linear-gradient(95deg, var(--c-orange), #ffb457);
 }
+.pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-light);
+  border: 1px solid rgb(var(--accent-orange-rgb) / 0.55);
+  background: rgb(var(--accent-orange-rgb) / 0.12);
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+}
+.pill-link:hover {
+  background: rgb(var(--accent-orange-rgb) / 0.28);
+  transform: translateY(-1px);
+}
 .round-btn {
   width: 48px;
   height: 48px;
@@ -1093,6 +1113,7 @@ onBeforeUnmount(() => {
 }
 .trip-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.8rem;
   margin-bottom: 0.9rem;
