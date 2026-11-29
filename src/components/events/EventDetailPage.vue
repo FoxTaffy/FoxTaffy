@@ -41,13 +41,13 @@
               <a v-if="officialSite" class="btn" :href="officialSite" target="_blank" rel="noopener noreferrer">Сайт</a>
             </div>
           </div>
-          <div v-else-if="visibleRatings.length" class="hero-card">
-            <b>{{ calculatedOverallRating }}</b>
+          <div v-else-if="rating" class="hero-card">
+            <b>{{ rating.toFixed(1) }}</b>
             <p>из 5 — моя оценка</p>
             <p v-if="statusLabels.length">{{ statusLabels.join(' · ') }}</p>
           </div>
           <div v-else class="hero-card">
-            <h2>{{ isEventWithoutReview ? 'Обзор готовится' : 'Прошло' }}</h2>
+            <h2>{{ reviewHidden ? 'Обзор готовится' : 'Прошло' }}</h2>
             <p>{{ statusLabels.join(' · ') || 'Впечатления и фото появятся позже.' }}</p>
           </div>
 
@@ -62,32 +62,32 @@
           <div class="card stack">
             <dl class="facts">
               <template v-if="event.city"><dt>Город</dt><dd>{{ event.city }}</dd></template>
-              <template v-if="event.event_type"><dt>Тип</dt><dd>{{ getEventTypeName(event.event_type) }}</dd></template>
+              <template v-if="typeName"><dt>Тип</dt><dd>{{ typeName }}</dd></template>
               <template v-if="event.attendees_count"><dt>Участников</dt><dd>{{ event.attendees_count }}</dd></template>
               <template v-if="event.expected_visitors"><dt>Ожидалось</dt><dd>{{ event.expected_visitors }}</dd></template>
-              <template v-if="parsedAttendanceStatus.roles.length"><dt>Моя роль</dt><dd>{{ parsedAttendanceStatus.roles.map(getRoleName).join(', ') }}</dd></template>
+              <template v-if="roleLabels.length"><dt>Моя роль</dt><dd>{{ roleLabels.join(', ') }}</dd></template>
             </dl>
             <div v-if="eventFeatures.length" class="tag-row">
-              <span v-for="feature in eventFeatures" :key="feature.id" class="tag">{{ feature.title }}</span>
+              <span v-for="feature in eventFeatures" :key="feature" class="tag">{{ feature }}</span>
             </div>
             <div v-if="officialSite || safeLinks.length" class="btn-actions">
-              <a v-if="officialSite" class="btn btn-sm" :href="officialSite" target="_blank" rel="noopener noreferrer">{{ getWebsiteDomain(officialSite) }}</a>
+              <a v-if="officialSite" class="btn btn-sm" :href="officialSite" target="_blank" rel="noopener noreferrer">{{ siteDomain }}</a>
               <a v-for="link in safeLinks" :key="link.id" class="btn btn-sm" :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.title }}</a>
             </div>
           </div>
         </aside>
 
         <div class="deck-main">
-          <blockquote v-if="cleanReviewText" class="quote-card">{{ cleanReviewText }}</blockquote>
+          <blockquote v-if="reviewText" class="quote-card">{{ reviewText }}</blockquote>
 
-          <div v-if="hasProsOrCons" class="verdict">
-            <div v-if="event.pros?.length" class="card">
+          <div v-if="pros.length || cons.length" class="verdict">
+            <div v-if="pros.length" class="card">
               <h3>Понравилось</h3>
-              <ul><li v-for="(pro, i) in event.pros" :key="i">{{ pro }}</li></ul>
+              <ul><li v-for="(pro, i) in pros" :key="i">{{ pro }}</li></ul>
             </div>
-            <div v-if="event.cons_text?.length" class="card is-cons">
+            <div v-if="cons.length" class="card is-cons">
               <h3>Не понравилось</h3>
-              <ul><li v-for="(con, i) in event.cons_text" :key="i">{{ con }}</li></ul>
+              <ul><li v-for="(con, i) in cons" :key="i">{{ con }}</li></ul>
             </div>
           </div>
 
@@ -110,7 +110,7 @@
             <p v-else class="prose">Описание пока не добавлено.</p>
           </div>
 
-          <div v-if="showPurchases && (purchases.length || event.purchases_summary)" class="card stack">
+          <div v-if="showPurchases" class="card stack">
             <div class="row is-between is-wrap">
               <h3>Покупки</h3>
               <b v-if="purchases.length">{{ formatMoney(totalSpent) }}</b>
@@ -121,8 +121,7 @@
                 <img v-if="purchase.image_url" class="thumb" :src="purchase.image_url" alt="">
                 <div>
                   <b>{{ purchase.item_name }}</b>
-                  <p>{{ [formatMoney(purchase.price), purchase.vendor_name, purchase.category && getCategoryName(purchase.category), purchase.purchased_at && formatPurchaseDate(purchase.purchased_at)].filter(Boolean).join(' · ') }}</p>
-                  <p v-if="purchase.description">{{ purchase.description }}</p>
+                  <p>{{ [formatMoney(purchase.price), purchase.purchased_at && formatPurchaseDate(purchase.purchased_at)].filter(Boolean).join(' · ') }}</p>
                 </div>
               </div>
             </div>
@@ -153,341 +152,158 @@
   </div>
 </template>
 
-<script>
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { furryApi } from '@/api'
-import { sanitizeHtml, stripHtml } from '@/utils/html'
-import { ATTENDANCE, buildIcs, countdownLabel, eventDates, isUpcoming, parseAttendance, safeHttpUrl } from '@/utils/eventUtils.js'
 import { ROLE_STATUSES } from '@/composables/useEventForm.js'
+import { getAdminSession } from '@/utils/adminAuth.js'
+import {
+  ATTENDANCE, EVENT_TYPES, buildIcs, countdownLabel, daysUntil, eventDates, isReviewMissing, isUpcoming,
+  overallRating, parseAttendance, ratingCategoriesFor, safeHttpUrl
+} from '@/utils/eventUtils.js'
+import { sanitizeHtml, stripHtml } from '@/utils/html'
+import { SITE_ORIGIN, updateMetaTags } from '@/utils/meta'
+import { setScrollLock } from '@/utils/scrollLock.js'
 
-export default {
-  name: 'EventDetailPage',
-  data() {
-    return {
-      // Основные данные
-      event: null,
-      links: [],
-      photos: [],
-      purchases: [],
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const WALL_SIZE = 12
 
-      // Состояние
-      loading: true,
-      error: null,
-      selectedPhotoIndex: null,
-      showPhotoGallery: false,
+const route = useRoute()
+const event = ref(null)
+const links = ref([])
+const photos = ref([])
+const purchases = ref([])
+const loading = ref(true)
+const error = ref('')
+const isAdmin = ref(false)
+const selectedPhotoIndex = ref(null)
+const showPhotoGallery = ref(false)
+
+const upcoming = computed(() => isUpcoming(event.value))
+const dates = computed(() => eventDates(event.value))
+const countdown = computed(() => (daysUntil(event.value) < 0 ? 'Идёт сейчас' : countdownLabel(event.value)))
+const banner = computed(() => event.value?.meta_image || event.value?.avatar_url || null)
+const attendance = computed(() => parseAttendance(event.value?.attendance_status))
+const statusLabels = computed(() => attendance.value.map(key => ATTENDANCE[key].label))
+const roleLabels = computed(() => attendance.value.filter(key => ROLE_STATUSES.includes(key)).map(key => ATTENDANCE[key].label))
+const typeName = computed(() => EVENT_TYPES[event.value?.event_type]?.single || event.value?.event_type)
+const officialSite = computed(() => safeHttpUrl(event.value?.official_website))
+const siteDomain = computed(() => (officialSite.value ? new URL(officialSite.value).hostname.replace(/^www\./, '') : ''))
+const safeLinks = computed(() => links.value.filter(link => safeHttpUrl(link.url)))
+// Первые снимки на стене, остальные — в альбоме
+const wallPhotos = computed(() => photos.value.slice(0, photos.value.length > WALL_SIZE ? WALL_SIZE - 1 : WALL_SIZE))
+const sanitizedDescription = computed(() => sanitizeHtml(event.value?.description))
+
+// Тот же замок, что и на карточке: неопубликованный обзор видит только администратор
+const reviewHidden = computed(() => !!event.value && isReviewMissing(event.value) && !isAdmin.value)
+const visibleRatings = computed(() => {
+  if (!event.value || upcoming.value || reviewHidden.value) return []
+  return ratingCategoriesFor(event.value.event_type)
+    .map(category => ({ ...category, value: event.value[category.key] }))
+    .filter(rating => rating.value)
+})
+const rating = computed(() => (upcoming.value || reviewHidden.value ? 0 : overallRating(event.value)))
+const reviewText = computed(() => (reviewHidden.value ? '' : stripHtml(event.value?.my_review).replace(/\r\n?/g, '\n')))
+const pros = computed(() => (reviewHidden.value ? [] : event.value?.pros || []))
+const cons = computed(() => (reviewHidden.value ? [] : event.value?.cons_text || []))
+
+const showPurchases = computed(() => !reviewHidden.value && (purchases.value.length > 0 || !!event.value?.purchases_summary))
+const totalSpent = computed(() => purchases.value.reduce((sum, purchase) => sum + (Number(purchase.price) || 0), 0))
+const eventFeatures = computed(() => [
+  event.value?.has_dealers_den && 'Торговая зона',
+  event.value?.has_art_show && 'Арт-выставка',
+  event.value?.has_fursuit_parade && 'Фурсьют-парад',
+  event.value?.has_competitions && 'Конкурсы'
+].filter(Boolean))
+
+const formatMoney = (amount) => `${(Number(amount) || 0).toLocaleString('ru-RU')} ₽`
+const formatPurchaseDate = (value) => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+
+// Номер запроса: ответ для прежнего slug не должен перезаписать новый
+let latest = 0
+
+async function load(slugOrId) {
+  const id = ++latest
+  loading.value = true
+  error.value = ''
+  event.value = null
+  closePhotoModal()
+  showPhotoGallery.value = false
+  try {
+    const found = UUID_RE.test(slugOrId) ? await furryApi.getEventById(slugOrId) : await furryApi.getEventBySlug(slugOrId)
+    if (id !== latest) return
+    if (!found) {
+      error.value = 'Мероприятие не найдено'
+      updateMetaTags({ title: 'Мероприятие не найдено | FoxTaffy.gay', noindex: true })
+      return
     }
-  },
-  
-  computed: {
-    upcoming() {
-      return isUpcoming(this.event)
-    },
-    dates() {
-      return eventDates(this.event)
-    },
-    countdown() {
-      return countdownLabel(this.event)
-    },
-    banner() {
-      return this.event?.meta_image || this.event?.avatar_url || null
-    },
-    statusLabels() {
-      return parseAttendance(this.event?.attendance_status).map(key => ATTENDANCE[key].label)
-    },
-    officialSite() {
-      return safeHttpUrl(this.event?.official_website)
-    },
-    safeLinks() {
-      return this.links.filter(link => safeHttpUrl(link.url))
-    },
-    // Первые снимки на стене, остальные — в альбоме
-    wallPhotos() {
-      return this.photos.slice(0, this.photos.length > 12 ? 11 : 12)
-    },
-    sanitizedDescription() {
-      return sanitizeHtml(this.event?.description)
-    },
-
-    // Проверка событий без обзора (показываем предупреждение, но не блокируем доступ)
-    isEventWithoutReview() {
-      if (!this.event) return false
-      const isPast = !isUpcoming(this.event)
-      if (!isPast) return false
-
-      // Обзор считается написанным если review_completed=true ИЛИ есть рейтинги
-      const hasRatings = this.event.rating_organization || this.event.rating_program ||
-                         this.event.rating_atmosphere || this.event.rating_location ||
-                         this.event.rating_participants || this.event.rating_food || this.event.my_rating
-
-      return !this.event.review_completed && !hasRatings
-    },
-
-    totalSpent() {
-      return this.purchases.reduce((sum, purchase) => sum + (parseFloat(purchase.price) || 0), 0)
-    },
-    showPurchases() {
-      return this.event && (this.event.event_type === 'festival' || this.event.event_type === 'market')
-    },
-    // Особенности мероприятия из boolean полей
-    eventFeatures() {
-      if (!this.event) return []
-      const features = []
-      if (this.event.has_dealers_den) {
-        features.push({ id: 'dealers_den', title: 'Торговая зона', icon: 'fas fa-store' })
-      }
-      if (this.event.has_art_show) {
-        features.push({ id: 'art_show', title: 'Арт-выставка', icon: 'fas fa-palette' })
-      }
-      if (this.event.has_fursuit_parade) {
-        features.push({ id: 'fursuit_parade', title: 'Фурсьют-парад', icon: 'fas fa-paw' })
-      }
-      return features
-    },
-    hasProsOrCons() {
-      return this.event && (
-        (this.event.pros && this.event.pros.length > 0) ||
-        (this.event.cons_text && this.event.cons_text.length > 0)
-      )
-    },
-    parsedAttendanceStatus() {
-      const list = parseAttendance(this.event?.attendance_status)
-      return { status: list[0] || null, roles: list.filter(key => ROLE_STATUSES.includes(key)) }
-    },
-    calculatedOverallRating() {
-      if (!this.event) return '0.0'
-      const ratings = this.visibleRatings.map(r => r.value).filter(v => v !== null && v > 0)
-
-      if (ratings.length === 0) return '0.0'
-      const avg = ratings.reduce((sum, r) => sum + r, 0) / ratings.length
-      return avg.toFixed(1)
-    },
-
-    cleanReviewText() {
-      if (!this.event || !this.event.my_review) return ''
-      return this.stripHtml(this.event.my_review)
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n')
-    },
-
-    // Категории рейтинга в зависимости от типа мероприятия
-    visibleRatings() {
-      if (!this.event) return []
-
-      const type = this.event.event_type
-      const allRatings = [
-        { key: 'organization', label: 'Организация', value: this.event.rating_organization },
-        { key: 'program', label: 'Программа', value: this.event.rating_program },
-        { key: 'atmosphere', label: 'Атмосфера', value: this.event.rating_atmosphere },
-        { key: 'location', label: 'Локация', value: this.event.rating_location },
-        { key: 'participants', label: 'Участники', value: this.event.rating_participants },
-        { key: 'food', label: 'Питание', value: this.event.rating_food }
-      ]
-
-      // Фильтруем по типу мероприятия
-      let excludeKeys = []
-
-      if (type === 'market') {
-        // На маркетах нет программы и питания
-        excludeKeys = ['program', 'food']
-      } else if (type === 'festival') {
-        // На фестивалях обычно нет организованного питания
-        excludeKeys = ['food']
-      } else if (type === 'party') {
-        // На вечеринках нет программы (только музыка/танцы)
-        excludeKeys = ['program']
-      } else if (type === 'meetup') {
-        // На встречах нет программы и питания
-        excludeKeys = ['program', 'food']
-      }
-
-      return allRatings.filter(r => !excludeKeys.includes(r.key) && r.value)
-    }
-  },
-  
-  async mounted() {
-    await this.loadEventData()
-
-    window.addEventListener('keydown', this.handleKeydown)
-  },
-  
-  methods: {
-    async loadEventData() {
-      try {
-        this.loading = true
-        this.error = null
-
-        const slugOrId = this.$route.params.slug
-        console.log('🔍 Загружаем данные для мероприятия:', slugOrId)
-
-        // Проверяем, является ли параметр UUID (ID) или slug
-        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId)
-
-        // Загружаем основные данные мероприятия
-        if (isUUID) {
-          // Загружаем по ID
-          this.event = await furryApi.getEventById(slugOrId)
-        } else {
-          // Загружаем по slug
-          this.event = await furryApi.getEventBySlug(slugOrId)
-        }
-
-        if (!this.event) {
-          throw new Error('Мероприятие не найдено')
-        }
-        
-        console.log('✅ Мероприятие загружено:', this.event.name)
-        
-        // Загружаем связанные данные параллельно
-        const [linksData, photosData, purchasesData] = await Promise.allSettled([
-          furryApi.getEventLinks(this.event.id),
-          furryApi.getEventPhotos(this.event.id),
-          furryApi.getEventPurchases(this.event.id)
-        ])
-        
-        // Обрабатываем результаты
-        this.links = linksData.status === 'fulfilled' ? linksData.value : []
-        this.photos = photosData.status === 'fulfilled' ? photosData.value : []
-        this.purchases = purchasesData.status === 'fulfilled' ? purchasesData.value : []
-
-        console.log('✅ Связанные данные загружены:', {
-          links: this.links.length,
-          photos: this.photos.length,
-          purchases: this.purchases.length
-        })
-        
-        // Устанавливаем заголовок страницы
-        document.title = `${this.event.name} | FoxTaffy.gay`
-        
-      } catch (error) {
-        console.error('❌ Ошибка загрузки мероприятия:', error)
-        this.error = error.message
-      } finally {
-        this.loading = false
-      }
-    },
-    
-    getRoleName(role) {
-      const roleMap = {
-        vip: 'VIP',
-        sponsor: 'Спонсор',
-        volunteer: 'Волонтёр'
-      }
-      return roleMap[role] || role
-    },
-
-    stripHtml,
-
-    addToCalendar() {
-      const ics = buildIcs(this.event)
-      if (!ics) return
-      const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
-      Object.assign(document.createElement('a'), { href: url, download: `${this.event.slug || this.event.id}.ics` }).click()
-      URL.revokeObjectURL(url)
-    },
-
-    getEventTypeName(eventType) {
-      const typeMap = {
-        convention: 'Конвент',
-        market: 'Маркет',
-        festival: 'Фестиваль',
-        meetup: 'Встреча',
-        exhibition: 'Выставка',
-        party: 'Вечеринка',
-        online: 'Онлайн',
-        other: 'Другое'
-      }
-      return typeMap[eventType] || eventType
-    },
-
-    getWebsiteDomain(url) {
-      try {
-        const domain = new URL(url).hostname
-        return domain.replace('www.', '')
-      } catch {
-        return url
-      }
-    },
-    
-    formatMoney(amount) {
-      if (!amount) return '0 ₽'
-      const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
-      if (isNaN(numAmount)) return '0 ₽'
-      return `${numAmount.toLocaleString('ru-RU')} ₽`
-    },
-
-    formatPurchaseDate(dateString) {
-      const date = new Date(dateString)
-      return date.toLocaleDateString('ru-RU', {
-        day: 'numeric',
-        month: 'short'
-      })
-    },
-
-    getCategoryName(category) {
-      const categories = {
-        art: 'Арт',
-        badge: 'Бейдж',
-        fursuit: 'Фурсьют',
-        accessory: 'Аксессуары',
-        plushie: 'Плюшевая игрушка',
-        figurine: 'Фигурка',
-        book: 'Книга',
-        sticker: 'Наклейка',
-        pin: 'Значок',
-        clothing: 'Одежда',
-        jewelry: 'Украшение',
-        keychain: 'Брелок',
-        poster: 'Постер',
-        food: 'Еда',
-        ticket: 'Билет',
-        merch: 'Мерчандайз',
-        craft: 'Рукоделие',
-        tech: 'Техника',
-        other: 'Другое'
-      }
-      return categories[category] || category
-    },
-    
-    // Работа с фотографиями
-    openPhotoGallery() {
-      this.showPhotoGallery = true
-      document.body.style.overflow = 'hidden'
-    },
-
-    closePhotoGallery() {
-      this.showPhotoGallery = false
-      document.body.style.overflow = ''
-    },
-
-    openPhotoAtIndex(index) {
-      this.selectedPhotoIndex = index
-      document.body.style.overflow = 'hidden'
-    },
-
-    closePhotoModal() {
-      this.selectedPhotoIndex = null
-      document.body.style.overflow = this.showPhotoGallery ? 'hidden' : ''
-    },
-
-    handleKeydown(e) {
-      if (this.selectedPhotoIndex === null) {
-        if (e.key === 'Escape' && this.showPhotoGallery) this.closePhotoGallery()
-        return
-      }
-
-      if (e.key === 'ArrowLeft' && this.selectedPhotoIndex > 0) {
-        this.selectedPhotoIndex--
-      } else if (e.key === 'ArrowRight' && this.selectedPhotoIndex < this.photos.length - 1) {
-        this.selectedPhotoIndex++
-      } else if (e.key === 'Escape') {
-        this.closePhotoModal()
-      }
-    }
-  },
-
-  beforeUnmount() {
-    // Возвращаем скролл при выходе со страницы
-    document.body.style.overflow = ''
-    window.removeEventListener('keydown', this.handleKeydown)
+    const related = await Promise.allSettled([
+      furryApi.getEventLinks(found.id), furryApi.getEventPhotos(found.id), furryApi.getEventPurchases(found.id)
+    ])
+    if (id !== latest) return
+    ;[links.value, photos.value, purchases.value] = related.map(result => (result.status === 'fulfilled' ? result.value : []))
+    event.value = found
+    updateMetaTags({
+      title: found.meta_title ? `${found.meta_title} | FoxTaffy.gay` : `${found.name} | FoxTaffy.gay`,
+      description: found.meta_description || stripHtml(found.description).slice(0, 160) || undefined,
+      url: `${SITE_ORIGIN}/events/${found.slug}`
+    })
+  } catch (err) {
+    if (id !== latest) return
+    console.error('Ошибка загрузки мероприятия:', err)
+    error.value = err.message || 'Ошибка загрузки'
+  } finally {
+    if (id === latest) loading.value = false
   }
 }
+
+function addToCalendar() {
+  const ics = buildIcs(event.value)
+  if (!ics) return
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+  Object.assign(document.createElement('a'), { href: url, download: `${event.value.slug || event.value.id}.ics` }).click()
+  URL.revokeObjectURL(url)
+}
+
+const lockOwner = Symbol('eventPhotos')
+const syncLock = () => setScrollLock(lockOwner, showPhotoGallery.value || selectedPhotoIndex.value !== null)
+
+function openPhotoGallery() {
+  showPhotoGallery.value = true
+}
+function closePhotoGallery() {
+  showPhotoGallery.value = false
+}
+function openPhotoAtIndex(index) {
+  selectedPhotoIndex.value = index
+}
+function closePhotoModal() {
+  selectedPhotoIndex.value = null
+}
+watch([showPhotoGallery, selectedPhotoIndex], syncLock)
+
+function handleKeydown(e) {
+  const index = selectedPhotoIndex.value
+  if (index === null) {
+    if (e.key === 'Escape') closePhotoGallery()
+  } else if (e.key === 'ArrowLeft' && index > 0) selectedPhotoIndex.value--
+  else if (e.key === 'ArrowRight' && index < photos.value.length - 1) selectedPhotoIndex.value++
+  else if (e.key === 'Escape') closePhotoModal()
+}
+
+const path = route.name
+watch(() => route.params.slug, (slug) => { if (route.name === path && slug) load(slug) })
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+  getAdminSession().then(value => { isAdmin.value = value })
+  load(route.params.slug)
+})
+
+onBeforeUnmount(() => {
+  latest++
+  setScrollLock(lockOwner, false)
+  window.removeEventListener('keydown', handleKeydown)
+})
 </script>

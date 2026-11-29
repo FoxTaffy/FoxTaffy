@@ -131,11 +131,15 @@ const router = createRouter({
   scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash, behavior: 'smooth', top: 80 } // отступ под фиксированную шапку
+    // Тот же путь, другой query: фильтр или вкладка, позицию не трогаем
+    if (to.path === _from.path) return false
     return { top: 0, behavior: 'smooth' }
   }
 })
 
-router.afterEach((to) => {
+router.afterEach((to, from) => {
+  // Смена только query (фильтры) не должна сбрасывать мета-теги, выставленные страницей
+  if (to.path === from.path && from.matched.length) return
   document.documentElement.classList.toggle('is-events', !!to.meta.showcase)
   updateMetaTags({
     title: to.meta.title,

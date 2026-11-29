@@ -206,10 +206,12 @@ function goToPage(page) {
   document.querySelector('.deck-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
+let left = false
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown)
   getAdminSession().then(value => { isAdmin.value = !!value }).catch(() => {})
-  load().then(() => updateMetaTags({
+  load().then(() => !left && updateMetaTags({
     title: 'Все мероприятия | FoxTaffy.gay',
     description: `Конвенты и мероприятия, которые посетил Fox Taffy: ${stats.value.total} событий, отчёты и фотографии.`,
     url: 'https://foxtaffy.gay/events'
@@ -217,6 +219,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  left = true
   window.removeEventListener('keydown', handleKeyDown)
   closeLightbox()
 })

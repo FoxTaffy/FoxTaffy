@@ -33,15 +33,15 @@ export function useEventsCatalog() {
   const router = useRouter()
 
   const filterKeys = [...Object.keys(STATUS_FILTERS), ...Object.keys(EVENT_TYPES)]
-  const { q, f, s, y, p } = route.query
-
-  const state = reactive({
+  const fromQuery = ({ q, f, s, y, p }) => ({
     q: typeof q === 'string' ? q.slice(0, MAX_QUERY_LENGTH) : '',
     filter: pick(f, filterKeys, 'all'),
     sort: pick(s, Object.keys(SORTS), 'date_desc'),
     year: Number(y) || null,
     page: Math.max(1, parseInt(p, 10) || 1)
   })
+
+  const state = reactive(fromQuery(route.query))
   const searchInput = ref(state.q)
 
   const events = ref([])
@@ -55,9 +55,26 @@ export function useEventsCatalog() {
   })
   onBeforeUnmount(() => clearTimeout(searchTimer))
 
-  watch(() => [state.q, state.filter, state.sort, state.year], () => { state.page = 1 })
+  // Смена фильтра возвращает на первую страницу; переход по истории задаёт страницу сам
+  let restoring = false
+  watch(() => [state.q, state.filter, state.sort, state.year], () => {
+    if (!restoring) state.page = 1
+    restoring = false
+  })
+
+  // «Назад», «вперёд» и ссылка на этот же раздел меняют только query
+  const path = route.path
+  watch(() => route.query, (query) => {
+    if (route.path !== path) return
+    const next = fromQuery(query)
+    if (Object.keys(next).every(key => next[key] === state[key])) return
+    restoring = ['q', 'filter', 'sort', 'year'].some(key => next[key] !== state[key])
+    Object.assign(state, next)
+    searchInput.value = next.q
+  })
 
   watch(state, () => {
+    if (route.path !== path) return
     const query = {
       q: state.q || undefined,
       f: state.filter !== 'all' ? state.filter : undefined,
@@ -144,7 +161,7 @@ export function useEventsCatalog() {
     loading.value = true
     error.value = null
     try {
-      const list = await furryApi.getEvents({ status: 'all', limit: 100, sort: 'date_desc' })
+      const list = await furryApi.getEvents({ status: 'all', limit: 0, sort: 'date_desc' })
       events.value = await attachPhotoPreviews(list || []).catch(() => list || [])
     } catch {
       error.value = 'Не удалось загрузить мероприятия. Проверьте соединение и попробуйте снова.'

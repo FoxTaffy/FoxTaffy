@@ -107,9 +107,9 @@
             <template v-if="isUpcoming(event)">
               <div class="ev-count">
                 <span class="ev-count-text">
-                  <i class="fas fa-clock"></i><template v-if="isFuture(event)">через <b>{{ getTimeLeft(event.event_date) }}</b></template><b v-else>идёт сейчас</b>
+                  <i class="fas fa-clock"></i><template v-if="isFuture(event)">через <b>{{ getTimeLeft(event) }}</b></template><b v-else>идёт сейчас</b>
                 </span>
-                <span class="ev-bar"><span class="ev-bar-fill" :style="{ width: getProgress(event.event_date) + '%' }"></span></span>
+                <span class="ev-bar"><span class="ev-bar-fill" :style="{ width: getProgress(event) + '%' }"></span></span>
               </div>
             </template>
 
@@ -192,7 +192,11 @@
 
 <script>
 import { furryApi } from '@/api'
-import { daysUntil, isUpcoming as isEventUpcoming, parseAttendance } from '@/utils/eventUtils.js'
+import {
+  ATTENDANCE, countdownProgress, dateParts, daysUntil, eventDescription, isReviewMissing,
+  isUpcoming as isEventUpcoming, overallRating, parseAttendance, participationLabel
+} from '@/utils/eventUtils.js'
+import { pluralize } from '@/utils/format.js'
 import { getAdminSession } from '@/utils/adminAuth.js'
 import StarRating from '@/components/ui/StarRating.vue'
 
@@ -277,13 +281,11 @@ export default {
         this.loading = true
         this.error = null
         
-        console.log('🎪 Загружаем мероприятия...')
         
         const [eventsData, statsData] = await Promise.allSettled([
           furryApi.getEvents({ 
             status: 'all',
-            featured: true,
-            limit: 15,
+            limit: 0,
             sort: 'date_desc'
           }),
           furryApi.getEventsStats()
@@ -292,7 +294,6 @@ export default {
         // Обработка событий
         if (eventsData.status === 'fulfilled') {
           this.events = eventsData.value || []
-          console.log(`✅ Загружено ${this.events.length} событий`)
 
           // Загружаем превью фотографий для событий
           await this.loadEventPhotoPreviews()
@@ -345,7 +346,6 @@ export default {
         const eventIds = this.events.map(e => e.id).filter(Boolean)
         if (eventIds.length === 0) return
 
-        console.log('📸 Загружаем превью фотографий для событий...')
 
         // Загружаем фотографии для всех событий одним запросом
         const photos = await furryApi.getPhotosForEvents(eventIds, 5) // 5 фотографий на событие
@@ -367,7 +367,6 @@ export default {
           photoPreviews: photosByEvent[event.id] || []
         }))
 
-        console.log('✅ Превью фотографий загружены')
       } catch (error) {
         console.warn('⚠️ Не удалось загрузить превью фотографий:', error)
       }
@@ -386,79 +385,14 @@ export default {
       return isEventUpcoming(event)
     },
 
-    // Проверка наличия обзора (хотя бы один рейтинг или my_rating)
+    // Предстоящие не блокируются: обзора у них ещё не может быть
     hasReview(event) {
-      if (!event) return false
-
-      // Предстоящие события не блокируются (у них ещё нет обзора)
-      if (this.isUpcoming(event)) {
-        return true
-      }
-
-      // Если поле review_completed явно установлено, используем его значение
-      if (event.review_completed !== undefined && event.review_completed !== null) {
-        // true = обзор завершён, false = обзор НЕ завершён
-        return event.review_completed === true
-      }
-
-      // Fallback: если поле не установлено, проверяем наличие рейтингов/отзывов
-      // Проверяем наличие хотя бы одной оценки в новой системе рейтингов
-      const hasDetailedRatings = [
-        event.rating_organization,
-        event.rating_program,
-        event.rating_atmosphere,
-        event.rating_location,
-        event.rating_participants,
-        event.rating_food
-      ].some(r => r !== null && r !== undefined && r > 0)
-
-      // Или есть старый my_rating
-      const hasMyRating = event.my_rating && event.my_rating > 0
-
-      // Или есть текст обзора
-      const hasReviewText = event.review || event.review_text || event.my_review
-
-      return hasDetailedRatings || hasMyRating || hasReviewText
+      return !isReviewMissing(event)
     },
 
-    // Вычисление общего рейтинга
-    getOverallRating(event) {
-      if (!event) return 0
+    getOverallRating: overallRating,
 
-      // Проверяем новую систему рейтингов (6 категорий)
-      const ratings = [
-        event.rating_organization,
-        event.rating_program,
-        event.rating_atmosphere,
-        event.rating_location,
-        event.rating_participants,
-        event.rating_food
-      ].filter(r => r !== null && r !== undefined && r > 0)
-
-      if (ratings.length > 0) {
-        const avg = ratings.reduce((sum, r) => sum + r, 0) / ratings.length
-        return parseFloat(avg.toFixed(1))
-      }
-
-      // Fallback на старый my_rating
-      return event.my_rating || 0
-    },
-
-    // Плюрализация для количества фотографий
-    pluralizePhotos(count) {
-      const lastDigit = count % 10
-      const lastTwoDigits = count % 100
-
-      if (lastTwoDigits >= 11 && lastTwoDigits <= 14) {
-        return 'фотографий'
-      } else if (lastDigit === 1) {
-        return 'фотография'
-      } else if (lastDigit >= 2 && lastDigit <= 4) {
-        return 'фотографии'
-      } else {
-        return 'фотографий'
-      }
-    },
+    pluralizePhotos: (count) => pluralize(count, ['фотография', 'фотографии', 'фотографий']),
 
     isFuture(event) {
       return daysUntil(event) > 0
@@ -472,109 +406,27 @@ export default {
       return this.isUpcoming(event) ? 'upcoming' : 'completed'
     },
     
-    getStatusText(event) {
-      if (this.isUpcoming(event)) {
-        return 'Буду участвовать'
-      } else {
-        return 'Посетил'
-      }
+    getStatusText: participationLabel,
+
+    // =================== ДАТЫ ===================
+    getMonth: (value) => dateParts(value).month,
+    getDay: (value) => dateParts(value).day,
+    getYear: (value) => dateParts(value).year,
+
+    getTimeLeft(event) {
+      const days = daysUntil(event)
+      return `${days} ${pluralize(days, ['день', 'дня', 'дней'])}`
     },
-    
-    // =================== ФОРМАТИРОВАНИЕ ДАТЫ ===================
-    getMonth(dateString) {
-      const months = ['ЯНВ', 'ФЕВ', 'МАР', 'АПР', 'МАЙ', 'ИЮН', 'ИЮЛ', 'АВГ', 'СЕН', 'ОКТ', 'НОЯ', 'ДЕК']
-      try {
-        return months[new Date(dateString).getMonth()]
-      } catch {
-        return 'МЕС'
-      }
-    },
-    
-    getDay(dateString) {
-      try {
-        return new Date(dateString).getDate()
-      } catch {
-        return '1'
-      }
-    },
-    
-    getYear(dateString) {
-      try {
-        return new Date(dateString).getFullYear()
-      } catch {
-        return '2025'
-      }
-    },
-    
-    // =================== ВРЕМЯ ДО СОБЫТИЯ ===================
-    getTimeLeft(dateString) {
-      try {
-        const eventDate = new Date(dateString)
-        const now = new Date()
-        const diffTime = eventDate - now
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-        
-        if (diffDays > 0) {
-          return `${diffDays} ${this.pluralizeDays(diffDays)}`
-        } else if (diffDays === 0) {
-          return 'Сегодня!'
-        } else {
-          return 'Завершено'
-        }
-      } catch {
-        return 'Скоро'
-      }
-    },
-    
-    pluralizeDays(days) {
-      const lastDigit = days % 10
-      const lastTwoDigits = days % 100
-      
-      if (lastTwoDigits >= 11 && lastTwoDigits <= 14) {
-        return 'дней'
-      } else if (lastDigit === 1) {
-        return 'день'
-      } else if (lastDigit >= 2 && lastDigit <= 4) {
-        return 'дня'
-      } else {
-        return 'дней'
-      }
-    },
-    
-    getProgress(dateString) {
-      try {
-        const eventDate = new Date(dateString)
-        const now = new Date()
-        const diffDays = Math.ceil((eventDate - now) / (1000 * 60 * 60 * 24))
-        
-        const maxDays = 100
-        return Math.max(0, Math.min(100, ((maxDays - diffDays) / maxDays) * 100))
-      } catch {
-        return 50
-      }
-    },
-    
+
+    getProgress: (event) => countdownProgress(event),
+
     // =================== КОНТЕНТ ===================
     getLocation(event) {
       return event.city || event.location || 'Место уточняется'
     },
     
-    getDescription(event) {
-      let text = event.short_description || event.description || ''
-      
-      if (!text) {
-        const defaults = {
-          convention: 'Конвент, который мы создаём так, как сами хотели бы его посетить.',
-          meetup: 'Встреча фурри-сообщества для общения и новых знакомств.',
-          festival: 'Фестиваль с насыщенной программой и яркими впечатлениями.',
-          market: 'Маркет товаров и услуг для фурри-сообщества.'
-        }
-        text = defaults[event.event_type] || 'Интересное мероприятие для нашего сообщества.'
-      }
-      
-      return text.length > 120 ? text.slice(0, 120) + '...' : text
-    },
-    
+    getDescription: (event) => eventDescription(event, 120),
+
     // =================== ИЗОБРАЖЕНИЯ ===================
     getImageUrl(event) {
       // Приоритет: logo_url (аватарка) -> avatar_url -> image_url
@@ -686,37 +538,8 @@ export default {
       cards.forEach((card) => this._cardsObserver.observe(card))
     },
 
-    // Получение иконки для статуса участия
-    getAttendanceIcon(status) {
-      const icons = {
-        'planning': 'fas fa-clock',
-        'registered': 'fas fa-check-circle',
-        'ticket_purchased': 'fas fa-ticket-alt',
-        'vip': 'fas fa-crown',
-        'sponsor': 'fas fa-hand-holding-usd',
-        'volunteer': 'fas fa-hands-helping',
-        'attended': 'fas fa-star',
-        'missed': 'fas fa-times-circle',
-        'cancelled': 'fas fa-ban'
-      }
-      return icons[status] || 'fas fa-question'
-    },
-
-    // Получение названия для статуса участия
-    getAttendanceLabel(status) {
-      const labels = {
-        'planning': 'Планирую',
-        'registered': 'Зарегистрирован',
-        'ticket_purchased': 'Билет куплен',
-        'vip': 'VIP',
-        'sponsor': 'Спонсор',
-        'volunteer': 'Волонтёр',
-        'attended': 'Посетил',
-        'missed': 'Пропустил',
-        'cancelled': 'Отменено'
-      }
-      return labels[status] || status
-    }
+    getAttendanceIcon: (status) => ATTENDANCE[status]?.icon || 'fas fa-question',
+    getAttendanceLabel: (status) => ATTENDANCE[status]?.label || status
   }
 }
 </script>

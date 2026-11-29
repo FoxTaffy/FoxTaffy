@@ -14,7 +14,7 @@ export const matchesFuzzySearch = (searchTerm = '', candidateValue = '') => {
   const normalizedCandidate = normalizeSearchValue(candidateValue)
   if (!normalizedCandidate) return false
 
-  return normalizedCandidate.includes(normalizedSearch) || normalizedSearch.includes(normalizedCandidate)
+  return normalizedCandidate.includes(normalizedSearch)
 }
 
 export const buildSearchableText = (...values) => {
