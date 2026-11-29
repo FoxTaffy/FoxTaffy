@@ -1,88 +1,96 @@
 <template>
-  <section class="stack">
-    <div class="stat-grid">
-      <div v-for="tile in tiles" :key="tile.label" class="stat-tile">
-        <span class="stat-tile-label"><i :class="tile.icon"></i> {{ tile.label }}</span>
-        <span class="stat-tile-value">{{ tile.value }}</span>
+  <section class="deck">
+    <div class="deck-side">
+      <div v-if="needReview.length" class="hero-card">
+        <b>{{ needReview.length }}</b>
+        <p>ждут обзора</p>
+        <div class="hero-list">
+          <button v-for="event in needReview.slice(0, 5)" :key="event.id" type="button" class="btn" @click="edit(event, 'review')">{{ event.name }}</button>
+        </div>
       </div>
-    </div>
 
-    <section v-if="needReview.length" class="card stack">
-      <h3><i class="fas fa-pen-nib"></i> Ждут обзора: {{ needReview.length }}</h3>
-      <button v-for="event in needReview.slice(0, 5)" :key="event.id" type="button" class="issue" @click="edit(event, 'review')">
-        <i class="fas fa-exclamation-triangle"></i>
-        <span class="grow">{{ event.name }}</span>
-        <span class="text-muted">Написать <i class="fas fa-arrow-right"></i></span>
-      </button>
-    </section>
+      <div class="num-grid">
+        <div v-for="tile in tiles" :key="tile.label" class="num"><b>{{ tile.value }}</b><span>{{ tile.label }}</span></div>
+      </div>
 
-    <div class="toolbar">
+      <button type="button" class="btn btn-primary" @click="wizard.openFor()"><i class="fas fa-plus"></i> Создать мероприятие</button>
+      <button type="button" class="btn" @click="bloomlyOpen = true"><i class="fas fa-calendar-plus"></i> Взять из Bloomly</button>
+
       <label class="field">
         <i class="fas fa-search"></i>
-        <input v-model="state.q" type="search" placeholder="Название, город, площадка…" aria-label="Поиск мероприятий">
+        <input v-model="state.q" type="search" placeholder="Название, город…" aria-label="Поиск мероприятий">
         <button v-if="state.q" type="button" class="icon-btn" aria-label="Очистить поиск" @click="state.q = ''"><i class="fas fa-times"></i></button>
       </label>
-      <label class="field field-sort">
+      <label class="field">
         <i class="fas fa-sort"></i>
         <select v-model="state.sort" aria-label="Сортировка">
           <option v-for="(sort, key) in SORTS" :key="key" :value="key">{{ sort.label }}</option>
         </select>
       </label>
-      <button type="button" class="btn btn-primary" @click="wizard.openFor()"><i class="fas fa-plus"></i> Создать</button>
-      <button type="button" class="btn" @click="bloomlyOpen = true"><i class="fas fa-calendar-plus"></i> Из Bloomly</button>
+      <div class="filter-list" role="tablist">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          class="filter"
+          :class="{ active: state.filter === tab.key }"
+          role="tab"
+          :aria-selected="state.filter === tab.key"
+          @click="state.filter = tab.key"
+        >
+          {{ tab.label }} <small>{{ tab.count }}</small>
+        </button>
+      </div>
     </div>
 
-    <div class="tab-row" role="tablist">
-      <button
-        v-for="tab in tabs"
-        :key="tab.key"
-        type="button"
-        class="tab"
-        :class="{ active: state.filter === tab.key }"
-        role="tab"
-        :aria-selected="state.filter === tab.key"
-        @click="state.filter = tab.key"
-      >
-        <i :class="tab.icon"></i>{{ tab.label }} <small>{{ tab.count }}</small>
-      </button>
-    </div>
+    <div class="deck-main">
+      <div v-if="loading" class="state-box" aria-busy="true"><div class="spinner"></div></div>
 
-    <div v-if="loading" class="grid-cards" aria-busy="true"><div v-for="n in 6" :key="n" class="card skeleton"></div></div>
+      <div v-else-if="error" class="state-box" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h3>Не удалось загрузить</h3>
+        <p>{{ error }}</p>
+        <button type="button" class="btn btn-primary" @click="load()"><i class="fas fa-redo"></i> Повторить</button>
+      </div>
 
-    <div v-else-if="error" class="state-box" role="alert">
-      <i class="fas fa-exclamation-triangle"></i>
-      <h3>Не удалось загрузить</h3>
-      <p>{{ error }}</p>
-      <button type="button" class="btn btn-primary" @click="load()"><i class="fas fa-redo"></i> Повторить</button>
-    </div>
+      <div v-else-if="!filtered.length" class="state-box">
+        <i class="fas fa-calendar-times"></i>
+        <h3>Мероприятия не найдены</h3>
+        <p>{{ state.q || state.filter !== 'all' ? 'Измените поиск или фильтр.' : 'Создайте первое мероприятие.' }}</p>
+      </div>
 
-    <div v-else-if="!filtered.length" class="state-box">
-      <i class="fas fa-calendar-times"></i>
-      <h3>Мероприятия не найдены</h3>
-      <p>{{ state.q || state.filter !== 'all' ? 'Измените поиск или фильтр.' : 'Создайте первое мероприятие.' }}</p>
-    </div>
+      <div v-else class="mosaic is-wide">
+        <article v-for="event in filtered" :key="event.id" class="event-tile">
+          <button type="button" class="tile" :aria-label="`Изменить ${event.name}`" @click="edit(event)">
+            <img v-if="cover(event)" :key="cover(event)" :src="cover(event)" alt="" loading="lazy" @error="broken.add(cover(event))">
+            <span v-if="overallRating(event)" class="corner-tr status-pill is-gold"><i class="fas fa-star"></i>{{ overallRating(event).toFixed(1) }}</span>
+            <span class="tile-caption">
+              <b>{{ event.name }}</b>
+              <small>{{ [formatDay(event.event_date), event.city || event.location].filter(Boolean).join(' · ') }}</small>
+            </span>
+          </button>
 
-    <div v-else class="grid-cards">
-      <EventCard v-for="event in filtered" :key="event.id" :event="event" is-admin @open="edit($event)">
-        <template #actions>
-          <div class="stack">
-            <div class="row is-between">
-              <span class="hint">Карточка заполнена на {{ completeness.get(event.id).score }}%</span>
+          <div class="event-info">
+            <div class="row">
+              <span class="cell-pills grow">
+                <span v-for="key in parseAttendance(event.attendance_status)" :key="key" class="status-pill" :class="`is-${ATTENDANCE[key].tone}`">{{ ATTENDANCE[key].label }}</span>
+              </span>
               <span class="entity-actions">
-                <router-link :to="`/events/${event.slug}`" class="icon-btn icon-btn-sm" target="_blank" aria-label="Открыть на сайте" @click.stop><i class="fas fa-external-link-alt"></i></router-link>
-                <button type="button" class="icon-btn icon-btn-sm" aria-label="Дублировать как шаблон" @click.stop="wizard.openCopy(event)"><i class="fas fa-copy"></i></button>
-                <button type="button" class="icon-btn icon-btn-sm is-danger" aria-label="Удалить" @click.stop="pendingDelete = event"><i class="fas fa-trash"></i></button>
+                <router-link :to="`/events/${event.slug}`" class="icon-btn icon-btn-sm" target="_blank" aria-label="Открыть на сайте"><i class="fas fa-external-link-alt"></i></router-link>
+                <button type="button" class="icon-btn icon-btn-sm" aria-label="Дублировать как шаблон" @click="wizard.openCopy(event)"><i class="fas fa-copy"></i></button>
+                <button type="button" class="icon-btn icon-btn-sm is-danger" aria-label="Удалить" @click="pendingDelete = event"><i class="fas fa-trash"></i></button>
               </span>
             </div>
-            <progress class="meter" :value="completeness.get(event.id).score" max="100"></progress>
-            <div v-if="completeness.get(event.id).missing.length" class="tag-row">
-              <button v-for="item in completeness.get(event.id).missing.slice(0, 4)" :key="item.key" type="button" class="tag" @click.stop="edit(event, item.step)">
-                <i class="fas fa-plus"></i> {{ item.label }}
-              </button>
+            <div class="row">
+              <progress class="meter grow" :value="completeness.get(event.id).score" max="100"></progress>
+              <small>{{ completeness.get(event.id).score }}%</small>
             </div>
+            <span v-if="completeness.get(event.id).missing.length" class="cell-pills">
+              <button v-for="item in completeness.get(event.id).missing" :key="item.key" type="button" class="link-btn is-muted" @click="edit(event, item.step)">+ {{ item.label }}</button>
+            </span>
           </div>
-        </template>
-      </EventCard>
+        </article>
+      </div>
     </div>
 
     <BloomlyPicker :open="bloomlyOpen" :existing="events" @close="bloomlyOpen = false" @picked="fromBloomly" />
@@ -103,11 +111,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { notify } from '@/composables/useAdminNotify.js'
 import { useEventForm } from '@/composables/useEventForm.js'
 import { useEventsAdmin } from '@/composables/useEventsAdmin.js'
-import EventCard from '@/components/events/EventCard.vue'
+import { ATTENDANCE, EVENT_TYPES, eventImage, overallRating, parseAttendance } from '@/utils/eventUtils.js'
 import ConfirmDialog from './ConfirmDialog.vue'
 import BloomlyPicker from './events/BloomlyPicker.vue'
 import EventWizard from './events/EventWizard.vue'
@@ -120,14 +128,17 @@ const pendingDelete = ref(null)
 const deleting = ref(false)
 
 const tiles = computed(() => [
-  { icon: 'fas fa-layer-group', label: 'Всего', value: stats.value.total },
-  { icon: 'fas fa-hourglass-half', label: 'Предстоящих', value: stats.value.upcoming },
-  { icon: 'fas fa-flag-checkered', label: 'Завершённых', value: stats.value.completed },
-  { icon: 'fas fa-pen-nib', label: 'Ждут обзора', value: needReview.value.length },
-  { icon: 'fas fa-heart-pulse', label: 'Заполненность', value: `${averageCompleteness.value}%` }
+  { label: 'всего', value: stats.value.total },
+  { label: 'впереди', value: stats.value.upcoming },
+  { label: 'прошло', value: stats.value.completed },
+  { label: 'заполнено', value: `${averageCompleteness.value}%` }
 ])
 
 const edit = (event, step) => wizard.openFor(event, step)
+// Баннер, а если файла нет — логотип: часть старых файлов утеряна
+const broken = reactive(new Set())
+const cover = (event) => [event.meta_image, eventImage(event)].find(url => url && !broken.has(url))
+const formatDay = (value) => (value ? new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
 function fromBloomly({ values, files }) {
   bloomlyOpen.value = false

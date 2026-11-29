@@ -4,7 +4,7 @@ import { furryApi } from '@/api'
 import { buildSearchableText, matchesFuzzySearch } from '@/utils/searchUtils.js'
 import { EVENT_TYPES, eventYear, isUpcoming, overallRating } from '@/utils/eventUtils.js'
 
-export const PAGE_SIZE = 9
+export const PAGE_SIZE = 12
 const SEARCH_DEBOUNCE_MS = 250
 const MAX_QUERY_LENGTH = 80
 

@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { nameKey } from './useAdminCatalog.js'
+import { pluralize } from '../utils/format.js'
 
 const MONTHS = 12
 const TAB_OF_KIND = { artist: 'artists', tag: 'tags', character: 'characters' }
@@ -28,10 +29,8 @@ export function useCatalogInsights(catalog) {
     })
   })
 
-  const lastMonth = computed(() => activity.value.at(-1).count)
   const topArtists = computed(() => [...lists.artist].sort(byCount).slice(0, 5))
   const popularTags = computed(() => [...lists.tag].sort(byCount).slice(0, 12))
-  const recentArts = computed(() => arts.value.slice(0, 6))
 
   // Имена, отличающиеся только регистром/знаками («Fox_Taffy» и «fox taffy»), — вероятные дубли
   const duplicates = computed(() => {
@@ -56,17 +55,19 @@ export function useCatalogInsights(catalog) {
     const dupeKind = Object.keys(duplicates.value).find(kind => duplicates.value[kind].size) || 'artist'
 
     const issues = [
-      { key: 'untagged', icon: 'fas fa-tags', text: 'артов без тегов', count: untagged, tab: 'gallery', filter: 'untagged' },
-      { key: 'no-characters', icon: 'fas fa-paw', text: 'артов без персонажей', count: noCharacters, tab: 'gallery', filter: 'no-characters' },
-      { key: 'idle-artists', icon: 'fas fa-palette', text: 'художников без артов', count: unused('artist'), tab: 'artists', filter: 'unused' },
-      { key: 'idle-tags', icon: 'fas fa-tag', text: 'неиспользуемых тегов', count: unused('tag'), tab: 'tags', filter: 'unused' },
-      { key: 'idle-characters', icon: 'fas fa-paw', text: 'персонажей без артов', count: unused('character'), tab: 'characters', filter: 'unused' },
-      { key: 'duplicates', icon: 'fas fa-copy', text: 'записей с похожими именами', count: dupes, tab: TAB_OF_KIND[dupeKind], filter: 'duplicates' }
-    ].filter(issue => issue.count > 0)
+      { key: 'untagged', icon: 'fas fa-tags', text: ['арт без тегов', 'арта без тегов', 'артов без тегов'], count: untagged, tab: 'gallery', filter: 'untagged' },
+      { key: 'no-characters', icon: 'fas fa-paw', text: ['арт без персонажей', 'арта без персонажей', 'артов без персонажей'], count: noCharacters, tab: 'gallery', filter: 'no-characters' },
+      { key: 'idle-artists', icon: 'fas fa-palette', text: ['художник без артов', 'художника без артов', 'художников без артов'], count: unused('artist'), tab: 'artists', filter: 'unused' },
+      { key: 'idle-tags', icon: 'fas fa-tag', text: ['неиспользуемый тег', 'неиспользуемых тега', 'неиспользуемых тегов'], count: unused('tag'), tab: 'tags', filter: 'unused' },
+      { key: 'idle-characters', icon: 'fas fa-paw', text: ['персонаж без артов', 'персонажа без артов', 'персонажей без артов'], count: unused('character'), tab: 'characters', filter: 'unused' },
+      { key: 'duplicates', icon: 'fas fa-copy', text: ['запись с похожим именем', 'записи с похожими именами', 'записей с похожими именами'], count: dupes, tab: TAB_OF_KIND[dupeKind], filter: 'duplicates' }
+    ]
+      .filter(issue => issue.count > 0)
+      .map(issue => ({ ...issue, text: pluralize(issue.count, issue.text) }))
 
     const complete = arts.value.filter(art => art.tags.length && art.characters.length).length
     return { issues, health: total ? Math.round((complete / total) * 100) : 100 }
   })
 
-  return { activity, lastMonth, topArtists, popularTags, recentArts, duplicates, audit }
+  return { activity, topArtists, popularTags, duplicates, audit }
 }

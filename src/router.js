@@ -52,6 +52,7 @@ const routes = [
     meta: {
       noindex: true,
       title: 'Админ-панель | Fox Taffy',
+      admin: true,
       description: 'Панель управления галереей'
     }
   },
@@ -66,6 +67,7 @@ const routes = [
     name: 'Events',
     component: () => import('./components/events/main.vue'),
     meta: {
+      showcase: true,
       title: 'Все мероприятия | FoxTaffy.gay',
       description: 'Полная коллекция конвентов, встреч и мероприятий, которые посетил Fox Taffy'
     }
@@ -79,6 +81,7 @@ const routes = [
     meta: {
       noindex: true,
       title: 'Админ мероприятий | FoxTaffy.gay',
+      admin: true,
       description: 'Панель управления мероприятиями'
     }
   },
@@ -93,6 +96,7 @@ const routes = [
     name: 'EventDetail',
     component: () => import('./components/events/EventDetailPage.vue'),
     meta: {
+      showcase: true,
       title: 'Мероприятие | FoxTaffy.gay',
       description: 'Подробная информация о мероприятии'
     }
@@ -132,6 +136,7 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
+  document.documentElement.classList.toggle('is-events', !!to.meta.showcase)
   updateMetaTags({
     title: to.meta.title,
     description: to.meta.description,

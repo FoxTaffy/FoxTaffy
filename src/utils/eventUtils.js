@@ -112,6 +112,17 @@ export function formatDateRange(start, end) {
     : `${fromLabel} – ${toLabel}`
 }
 
+const DAY_FORMAT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+
+// «19–23 августа 2026»: всегда с годом, однодневное — одной датой
+export function eventDates(event) {
+  const from = toLocalDay(event?.event_date)
+  if (!from) return 'Дата уточняется'
+  const to = toLocalDay(event.event_end_date)
+  const label = to && to > from ? DAY_FORMAT.formatRange(from, to) : DAY_FORMAT.format(from)
+  return label.replace(/\s?г\./g, '')
+}
+
 export function overallRating(event) {
   const values = RATING_KEYS.map(key => Number(event?.[key])).filter(value => value > 0)
   if (values.length) {

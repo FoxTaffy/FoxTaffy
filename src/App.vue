@@ -1,7 +1,7 @@
 <template>
   <div id="app">
     <!-- Навигационная панель -->
-    <nav class="navbar" :class="{ 'scrolled': isScrolled, 'mobile-open': isMobileMenuOpen }">
+    <nav v-if="!$route.meta.admin" class="navbar" :class="{ 'scrolled': isScrolled, 'mobile-open': isMobileMenuOpen }">
       <div class="nav-container">
         <!-- Логотип -->
         <router-link to="/" class="nav-logo" @click="closeMobileMenu">

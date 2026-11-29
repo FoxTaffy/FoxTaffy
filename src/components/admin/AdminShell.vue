@@ -3,10 +3,9 @@
 
   <div v-else-if="!authenticated" class="login">
     <form class="card login-card" @submit.prevent="login">
-      <span class="icon-badge"><i :class="icon"></i></span>
       <div>
-        <h1>{{ brand }}</h1>
-        <p class="text-muted">{{ subtitle }}</p>
+        <h1>Fox Taffy</h1>
+        <p class="text-muted">Вход в админку</p>
       </div>
 
       <label class="field">
@@ -26,54 +25,35 @@
   </div>
 
   <div v-else class="console">
-    <aside class="card console-side">
-      <div class="side-brand">
-        <span class="icon-badge"><i :class="icon"></i></span>
-        <div>
-          <strong>{{ brand }}</strong>
-          <small>Панель управления</small>
-        </div>
-      </div>
+    <header class="console-bar">
+      <strong class="console-brand">Fox Taffy</strong>
 
-      <nav v-for="group in groups" :key="group.title" class="side-nav" :aria-label="group.title">
-        <h2 class="side-title">{{ group.title }}</h2>
-        <button
-          v-for="item in group.items"
+      <nav ref="menu" class="console-nav" aria-label="Разделы админки">
+        <router-link
+          v-for="item in NAV"
           :key="item.id"
-          type="button"
-          class="side-link"
-          :class="{ active: modelValue === item.id }"
-          :aria-current="modelValue === item.id ? 'page' : undefined"
-          @click="$emit('update:modelValue', item.id)"
+          :to="item.to"
+          class="nav-pill"
+          :class="{ active: current === item.id }"
+          :aria-current="current === item.id ? 'page' : undefined"
         >
-          <i :class="item.icon"></i>
-          <span>{{ item.name }}</span>
-          <span v-if="item.count" class="side-count">{{ item.count }}</span>
-        </button>
+          {{ item.name }}
+          <small v-if="counts[item.id]">{{ counts[item.id] }}</small>
+        </router-link>
       </nav>
 
-      <nav class="side-nav" aria-label="Разделы">
-        <h2 class="side-title">Разделы</h2>
-        <router-link to="/admin" class="side-link"><i class="fas fa-images"></i><span>Админка галереи</span></router-link>
-        <router-link to="/events/admin" class="side-link"><i class="fas fa-calendar-check"></i><span>Админка мероприятий</span></router-link>
-        <router-link to="/" class="side-link"><i class="fas fa-home"></i><span>На сайт</span></router-link>
-      </nav>
-
-      <div class="side-foot">
-        <slot name="side-actions" />
-        <button type="button" class="btn" title="Выйти" @click="logout"><i class="fas fa-sign-out-alt"></i> Выйти</button>
+      <div class="console-tools">
+        <slot name="head-actions" />
+        <router-link :to="{ path: '/admin', query: { tab: 'add-art' } }" class="btn btn-primary" aria-label="Добавить арт">
+          <i class="fas fa-plus"></i><span>Добавить арт</span>
+        </router-link>
+        <router-link to="/" class="icon-btn" title="На сайт" aria-label="На сайт"><i class="fas fa-home"></i></router-link>
+        <button type="button" class="icon-btn" title="Выйти" aria-label="Выйти" @click="logout"><i class="fas fa-sign-out-alt"></i></button>
       </div>
-    </aside>
+    </header>
 
-    <main class="console-main">
-      <header class="console-head">
-        <div>
-          <h1 class="section-title">{{ title }}</h1>
-          <p>{{ subtitle }}</p>
-        </div>
-        <div class="btn-actions"><slot name="head-actions" /></div>
-      </header>
-
+    <main class="console-body">
+      <h1 class="sr-only">{{ title }}</h1>
       <slot />
     </main>
   </div>
@@ -92,20 +72,29 @@
 </template>
 
 <script setup>
-import { watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAdminSession } from '@/composables/useAdminSession.js'
 import { hideToast, notify, toast } from '@/composables/useAdminNotify.js'
 
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },
-  subtitle: { type: String, default: '' },
-  brand: { type: String, default: 'Fox Admin' },
-  icon: { type: String, default: 'fas fa-paw' },
-  // [{ title, items: [{ id, name, icon, count }] }]
-  groups: { type: Array, default: () => [] },
-  modelValue: { type: String, default: '' }
+  // id активного пункта меню
+  current: { type: String, required: true },
+  // { id пункта: число записей }
+  counts: { type: Object, default: () => ({}) }
 })
-const emit = defineEmits(['update:modelValue', 'ready'])
+const emit = defineEmits(['ready'])
+
+// Одно меню на обе админки: из мероприятий можно сразу перейти в любой раздел галереи
+const tab = (id) => ({ path: '/admin', query: { tab: id } })
+const NAV = [
+  { id: 'dashboard', name: 'Обзор', to: '/admin' },
+  { id: 'gallery', name: 'Арты', to: tab('gallery') },
+  { id: 'artists', name: 'Художники', to: tab('artists') },
+  { id: 'tags', name: 'Теги', to: tab('tags') },
+  { id: 'characters', name: 'Персонажи', to: tab('characters') },
+  { id: 'events', name: 'Мероприятия', to: '/events/admin' }
+]
 
 const TOAST_ICONS = {
   success: 'fas fa-check-circle',
@@ -116,6 +105,19 @@ const TOAST_ICONS = {
 
 const { authenticated, checking, busy, code, error, login, logout } =
   useAdminSession({ onExpired: () => notify('Сессия истекла, войдите снова', 'warning') })
+
+// Класс на <html>, чтобы тема доставала и до окон и тостов, вынесенных в <body>.
+// При переходе между админками старая оболочка снимается раньше, чем монтируется новая.
+onMounted(() => document.documentElement.classList.add('is-admin'))
+onBeforeUnmount(() => document.documentElement.classList.remove('is-admin'))
+
+// На телефоне меню — горизонтальная лента: активный пункт должен быть на виду
+const menu = ref(null)
+watch([menu, () => props.current], async () => {
+  await nextTick()
+  const link = menu.value?.querySelector('.nav-pill.active')
+  if (link) menu.value.scrollLeft = link.offsetLeft - menu.value.offsetLeft - (menu.value.clientWidth - link.offsetWidth) / 2
+})
 
 // Данные страницы загружаются только после входа
 watch(authenticated, (value) => { if (value) emit('ready') })

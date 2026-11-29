@@ -1,53 +1,49 @@
 <template>
-  <section class="stack">
-    <div class="toolbar">
+  <section class="deck">
+    <div class="deck-side">
+      <button type="button" class="btn btn-primary" @click="openForm(null)"><i class="fas fa-plus"></i> Добавить {{ meta.genitive }}</button>
       <label class="field">
         <i class="fas fa-search"></i>
         <input v-model="search" type="search" :placeholder="`Поиск: ${meta.many.toLowerCase()}`" :aria-label="`Поиск: ${meta.many.toLowerCase()}`">
         <button v-if="search" type="button" class="icon-btn" aria-label="Очистить поиск" @click="search = ''"><i class="fas fa-times"></i></button>
       </label>
-      <button type="button" class="btn btn-primary" @click="openForm(null)"><i class="fas fa-plus"></i> Добавить</button>
+      <div class="filter-list" role="tablist">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          class="filter"
+          :class="{ active: catalog.filters[kind] === tab.key }"
+          role="tab"
+          :aria-selected="catalog.filters[kind] === tab.key"
+          @click="catalog.filters[kind] = tab.key"
+        >
+          {{ tab.label }} <small>{{ tab.count }}</small>
+        </button>
+      </div>
     </div>
 
-    <div class="tab-row" role="tablist">
-      <button
-        v-for="tab in tabs"
-        :key="tab.key"
-        type="button"
-        class="tab"
-        :class="{ active: catalog.filters[kind] === tab.key }"
-        role="tab"
-        :aria-selected="catalog.filters[kind] === tab.key"
-        @click="catalog.filters[kind] = tab.key"
-      >
-        {{ tab.label }} <small>{{ tab.count }}</small>
-      </button>
-    </div>
+    <div class="deck-main">
+      <div v-if="!items.length" class="state-box">
+        <i :class="meta.icon"></i>
+        <h3>Ничего не найдено</h3>
+        <p>{{ search || catalog.filters[kind] !== 'all' ? 'Измените поиск или фильтр.' : 'Список пока пуст.' }}</p>
+      </div>
 
-    <div v-if="!items.length" class="state-box">
-      <i :class="meta.icon"></i>
-      <h3>Ничего не найдено</h3>
-      <p>{{ search || catalog.filters[kind] !== 'all' ? 'Измените поиск или фильтр.' : 'Список пока пуст.' }}</p>
-    </div>
-
-    <div v-else class="grid-cards">
-      <article v-for="item in items" :key="item.id" class="entity">
-        <AdminAvatar v-if="kind !== 'tag'" :src="item.avatar_url" :name="item.name" />
-        <span v-else class="icon-badge"><i class="fas fa-tag"></i></span>
-
-        <div class="entity-body">
-          <h3 class="entity-title">{{ item.name }}</h3>
-          <div class="entity-meta">
-            {{ item.count || 0 }} {{ pluralize(item.count || 0, meta.usage) }}
+      <div v-else class="people" :class="{ 'is-compact': kind === 'tag' }">
+        <article v-for="item in items" :key="item.id" class="person">
+          <AdminAvatar v-if="kind !== 'tag'" :src="item.avatar_url" :name="item.name" size="lg" />
+          <div class="grow">
+            <button type="button" class="link-btn" @click="openForm(item)">{{ item.name }}</button>
+            <p>{{ item.count || 0 }} {{ pluralize(item.count || 0, meta.usage) }}</p>
             <span v-if="item.is_friend" class="status-pill is-gold"><i class="fas fa-star"></i>Друг</span>
           </div>
-        </div>
-
-        <span class="entity-actions">
-          <button type="button" class="icon-btn icon-btn-sm" :aria-label="`Изменить ${item.name}`" @click="openForm(item)"><i class="fas fa-edit"></i></button>
-          <button type="button" class="icon-btn icon-btn-sm is-danger" :aria-label="`Удалить ${item.name}`" @click="pendingDelete = item"><i class="fas fa-trash"></i></button>
-        </span>
-      </article>
+          <span class="entity-actions">
+            <button type="button" class="icon-btn icon-btn-sm" :aria-label="`Изменить ${item.name}`" @click="openForm(item)"><i class="fas fa-edit"></i></button>
+            <button type="button" class="icon-btn icon-btn-sm is-danger" :aria-label="`Удалить ${item.name}`" @click="pendingDelete = item"><i class="fas fa-trash"></i></button>
+          </span>
+        </article>
+      </div>
     </div>
 
     <EntityModal :open="form.open" :kind="kind" :item="form.item" @close="form.open = false" />

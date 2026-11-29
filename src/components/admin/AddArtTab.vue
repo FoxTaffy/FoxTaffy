@@ -1,12 +1,7 @@
 <template>
-  <form class="stack" @submit.prevent="submit">
+  <form class="compose" @submit.prevent="submit">
     <section class="card stack">
-      <h3><i class="fas fa-info-circle"></i> Основное</h3>
-      <ArtFields v-model="form" />
-    </section>
-
-    <section class="card stack">
-      <h3><i class="fas fa-cloud-upload-alt"></i> Изображение</h3>
+      <h3>Изображение</h3>
 
       <div class="tab-row" role="tablist">
         <button type="button" class="tab" :class="{ active: method === 'file' }" role="tab" :aria-selected="method === 'file'" @click="setMethod('file')">
@@ -41,6 +36,10 @@
       </div>
     </section>
 
+    <section class="card stack">
+      <h3>Описание</h3>
+      <ArtFields v-model="form" />
+
     <div class="btn-actions is-end">
       <button type="button" class="btn" :disabled="!dirty || busy" @click="reset"><i class="fas fa-undo"></i> Сбросить</button>
       <button type="submit" class="btn btn-primary" :disabled="!valid || busy">
@@ -49,6 +48,7 @@
         Добавить арт
       </button>
     </div>
+    </section>
   </form>
 </template>
 

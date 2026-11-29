@@ -1,10 +1,5 @@
 <template>
-  <AdminShell
-    title="Мероприятия"
-    subtitle="Конвенты, встречи и фестивали: карточки, обзоры, покупки и фото"
-    brand="Events Admin"
-    icon="fas fa-calendar-check"
-  >
+  <AdminShell title="Мероприятия" current="events">
     <EventsTab />
   </AdminShell>
 </template>

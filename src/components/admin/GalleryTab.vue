@@ -1,12 +1,12 @@
 <template>
-  <section class="stack">
-    <div class="toolbar">
+  <section class="deck">
+    <div class="deck-side">
       <label class="field">
         <i class="fas fa-search"></i>
-        <input v-model="search" type="search" placeholder="Название, художник, тег, персонаж…" aria-label="Поиск артов">
+        <input v-model="search" type="search" placeholder="Название, художник, тег…" aria-label="Поиск артов">
         <button v-if="search" type="button" class="icon-btn" aria-label="Очистить поиск" @click="search = ''"><i class="fas fa-times"></i></button>
       </label>
-      <label class="field field-sort">
+      <label class="field">
         <i class="fas fa-sort"></i>
         <select v-model="sort" aria-label="Сортировка">
           <option value="newest">Новые сначала</option>
@@ -14,28 +14,30 @@
           <option value="alphabetical">По алфавиту</option>
         </select>
       </label>
+
+      <div class="filter-list" role="tablist">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          class="filter"
+          :class="{ active: catalog.filters.gallery === tab.key }"
+          role="tab"
+          :aria-selected="catalog.filters.gallery === tab.key"
+          @click="catalog.filters.gallery = tab.key"
+        >
+          {{ tab.label }} <small>{{ tab.count }}</small>
+        </button>
+      </div>
+
       <button type="button" class="btn" :class="{ 'btn-accent': selecting }" @click="toggleSelecting">
-        <i class="fas fa-check-circle"></i> {{ selecting ? 'Готово' : 'Выбрать' }}
+        <i class="fas fa-check-circle"></i> {{ selecting ? 'Готово' : 'Выбрать несколько' }}
       </button>
     </div>
 
-    <div class="tab-row" role="tablist">
-      <button
-        v-for="tab in tabs"
-        :key="tab.key"
-        type="button"
-        class="tab"
-        :class="{ active: catalog.filters.gallery === tab.key }"
-        role="tab"
-        :aria-selected="catalog.filters.gallery === tab.key"
-        @click="catalog.filters.gallery = tab.key"
-      >
-        {{ tab.label }} <small>{{ tab.count }}</small>
-      </button>
-    </div>
-
-    <div v-if="catalog.loading.value" class="grid-cards" aria-busy="true">
-      <div v-for="n in 6" :key="n" class="card skeleton"></div>
+    <div class="deck-main">
+    <div v-if="catalog.loading.value" class="mosaic" aria-busy="true">
+      <div v-for="n in 12" :key="n" class="card skeleton"></div>
     </div>
 
     <div v-else-if="!pageItems.length" class="state-box">
@@ -45,43 +47,31 @@
     </div>
 
     <template v-else>
-      <div class="grid-cards">
+      <div class="mosaic">
         <article
           v-for="art in pageItems"
           :key="art.id"
-          class="card media-card"
+          class="tile"
           :class="{ 'is-selected': selected.has(art.id) }"
+          :title="art.tags.join(', ')"
           tabindex="0"
           @click="activate(art)"
           @keydown.enter.self="activate(art)"
         >
-          <div class="media-card-img">
-            <img :src="art.thumbnail_url || art.image_url" :alt="art.title" loading="lazy">
-            <label v-if="selecting" class="corner-tl check" @click.stop>
-              <input type="checkbox" :checked="selected.has(art.id)" :aria-label="`Выбрать «${art.title}»`" @change="toggle(art.id)">
-            </label>
-            <span v-if="art.is_nsfw" class="corner-tr status-pill is-danger">NSFW</span>
-          </div>
-
-          <div class="media-card-body">
-            <h3 class="media-card-title">{{ art.title }}</h3>
-            <div class="media-card-meta">
-              <span><i class="fas fa-palette"></i>{{ art.artist_name }}</span>
-              <span><i class="fas fa-calendar"></i>{{ formatDate(art.upload_date) }}</span>
-            </div>
-            <div v-if="art.tags.length" class="tag-row">
-              <span v-for="tag in art.tags.slice(0, 3)" :key="tag" class="tag">{{ tag }}</span>
-              <span v-if="art.tags.length > 3" class="tag">+{{ art.tags.length - 3 }}</span>
-            </div>
-            <div class="media-card-footer">
-              <span class="grow"><i class="fas fa-paw"></i> {{ art.characters.length }}</span>
-              <span class="entity-actions" @click.stop>
-                <a v-if="originalUrl(art)" :href="originalUrl(art)" class="icon-btn icon-btn-sm" target="_blank" rel="noopener noreferrer" aria-label="Открыть оригинал"><i class="fas fa-external-link-alt"></i></a>
-                <button type="button" class="icon-btn icon-btn-sm" aria-label="Редактировать" @click="editing = art"><i class="fas fa-edit"></i></button>
-                <button type="button" class="icon-btn icon-btn-sm is-danger" aria-label="Удалить" @click="askDelete([art.id], `«${art.title}» будет удалён`)"><i class="fas fa-trash"></i></button>
-              </span>
-            </div>
-          </div>
+          <img :src="art.thumbnail_url || art.image_url" :alt="art.title" loading="lazy">
+          <label v-if="selecting" class="corner-tl check" @click.stop>
+            <input type="checkbox" :checked="selected.has(art.id)" :aria-label="`Выбрать «${art.title}»`" @change="toggle(art.id)">
+          </label>
+          <span v-if="art.is_nsfw" class="corner-tr status-pill is-danger">18+</span>
+          <span class="tile-caption">
+            <b>{{ art.title }}</b>
+            <small>{{ art.artist_name }} · {{ formatDate(art.upload_date) }}</small>
+            <span v-if="!selecting" class="tile-actions" @click.stop>
+              <button type="button" class="icon-btn icon-btn-sm" aria-label="Редактировать" @click="editing = art"><i class="fas fa-edit"></i></button>
+              <a v-if="originalUrl(art)" :href="originalUrl(art)" class="icon-btn icon-btn-sm" target="_blank" rel="noopener noreferrer" aria-label="Открыть оригинал"><i class="fas fa-external-link-alt"></i></a>
+              <button type="button" class="icon-btn icon-btn-sm is-danger" aria-label="Удалить" @click="askDelete([art.id], `«${art.title}» будет удалён`)"><i class="fas fa-trash"></i></button>
+            </span>
+          </span>
         </article>
       </div>
 
@@ -91,6 +81,8 @@
         <button type="button" class="icon-btn" :disabled="page === totalPages" aria-label="Вперёд" @click="page++"><i class="fas fa-chevron-right"></i></button>
       </nav>
     </template>
+
+    </div>
 
     <div v-if="selected.size" class="bulk-bar" role="toolbar" aria-label="Массовые действия">
       <strong>Выбрано: {{ selected.size }}</strong>
@@ -132,7 +124,7 @@ import { safeHttpUrl } from '@/utils/eventUtils.js'
 import ArtModal from './ArtModal.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 
-const PAGE_SIZE = 24
+const PAGE_SIZE = 48
 const SORTS = {
   newest: (a, b) => new Date(b.upload_date) - new Date(a.upload_date),
   oldest: (a, b) => new Date(a.upload_date) - new Date(b.upload_date),
