@@ -1,5 +1,6 @@
 import { computed, inject, reactive, ref } from 'vue'
 import { furryApi } from '@/api'
+import { withDefaultCharacter } from '@/utils/defaultCharacter.js'
 
 const ART_LIMIT = 1000
 
@@ -35,7 +36,7 @@ export const nameKey = (value) => String(value ?? '').toLowerCase().replace(/[^\
 export const isStoredUpload = (url) => !!url && (url.startsWith('/media/'))
 
 export const emptyArtForm = () => ({
-  title: '', artist: '', imageUrl: '', thumbnailUrl: '', tags: [], characters: [], isNsfw: false, date: ''
+  title: '', artist: '', imageUrl: '', thumbnailUrl: '', tags: [], characters: withDefaultCharacter(), isNsfw: false, date: ''
 })
 
 export const artToForm = (art) => {
@@ -46,7 +47,7 @@ export const artToForm = (art) => {
     imageUrl: art.image_url,
     thumbnailUrl: art.thumbnail_url,
     tags: [...art.tags],
-    characters: art.characters.map(character => character.name),
+    characters: withDefaultCharacter(art.characters.map(character => character.name)),
     isNsfw: art.is_nsfw,
     date,
     originalDate: date
@@ -144,7 +145,7 @@ export function useAdminCatalog(notify) {
       const art = await furryApi.addFurryArt(data)
       const links = await Promise.allSettled([
         form.tags.length ? furryApi.addArtTags(art.id, form.tags) : null,
-        form.characters.length ? furryApi.addArtCharacters(art.id, form.characters) : null
+        furryApi.addArtCharacters(art.id, form.characters)
       ])
       partial = links.some(link => link.status === 'rejected')
       if (partial) notify('Арт добавлен, но теги или персонажи сохранились не полностью', 'warning')

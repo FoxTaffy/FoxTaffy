@@ -72,7 +72,8 @@ const urlLoaded = ref(null)
 const safeUrl = computed(() => (method.value === 'url' ? safeHttpUrl(form.imageUrl.trim()) : null))
 const valid = computed(() =>
   form.title.trim().length >= 3 && !!form.artist && !!form.imageUrl && (method.value === 'file' || (safeUrl.value && urlLoaded.value !== false)))
-const dirty = computed(() => !!(form.title || form.artist || form.imageUrl || form.tags.length || form.characters.length || form.isNsfw))
+const dirty = computed(() => !!(form.title || form.artist || form.imageUrl || form.tags.length ||
+  form.characters.join() !== emptyArtForm().characters.join() || form.isNsfw))
 
 // Файл и ссылка делят одно поле: при переключении очищаем его, иначе чужое значение считалось бы валидным
 function setMethod(value) {

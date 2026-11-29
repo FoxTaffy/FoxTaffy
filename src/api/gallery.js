@@ -1,5 +1,6 @@
 import { select, selectOne, adminDb, insert, update, remove, idList } from './client.js'
 import { filterArts, needsClientFilter } from '../utils/galleryFilter.js'
+import { withDefaultCharacter } from '../utils/defaultCharacter.js'
 
 const ART_SORT = {
   // id вторым ключом: без него страницы с одинаковыми значениями пересекались
@@ -75,7 +76,7 @@ const tagIds = async (names) => {
 
 const characterIds = async (names) => {
   const ids = []
-  for (const name of names) {
+  for (const name of withDefaultCharacter(names)) {
     ids.push(await findId('fursonas', 'name', name) ||
       (await insert('fursonas', { name, person_id: await defaultPersonId() })).id)
   }
@@ -187,7 +188,7 @@ export const galleryApi = {
     }
 
     if (data.tags !== undefined) await replaceLinks('art_tags', 'tag_id', artId, await tagIds(data.tags || []))
-    if (data.characters !== undefined) await replaceLinks('art_fursonas', 'fursona_id', artId, await characterIds(data.characters || []))
+    if (data.characters !== undefined) await replaceLinks('art_fursonas', 'fursona_id', artId, await characterIds(data.characters))
     return art
   },
 
