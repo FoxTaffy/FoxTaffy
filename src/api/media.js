@@ -3,6 +3,7 @@
 
 import { encodeImage, toFile } from '../utils/imageEncode.js'
 import { reportUnauthorized } from '../utils/adminAuth.js'
+import { uploadBatch } from '../utils/uploadBatch.js'
 
 const DEFAULT_BUCKET = 'convent'
 
@@ -234,11 +235,17 @@ export const mediaApi = {
         if (onProgress) onProgress(40 + (progress * 0.3)) // 40-70%
       })
 
-      // 4. Загружаем миниатюру
-      const thumbnailFile = toFile(thumbnailBlob, `thumb_${file.name}`)
-      const thumbnailResult = await this.uploadFile(thumbnailFile, thumbnailFolder, (progress) => {
-        if (onProgress) onProgress(70 + (progress * 0.3)) // 70-100%
-      })
+      // 4. Загружаем миниатюру. Без неё оригинал никуда не запишут, поэтому при сбое удаляем и его
+      let thumbnailResult
+      try {
+        const thumbnailFile = toFile(thumbnailBlob, `thumb_${file.name}`)
+        thumbnailResult = await this.uploadFile(thumbnailFile, thumbnailFolder, (progress) => {
+          if (onProgress) onProgress(70 + (progress * 0.3)) // 70-100%
+        })
+      } catch (error) {
+        await this.deleteFile(originalResult.path, originalResult.bucket).catch(() => {})
+        throw error
+      }
 
 
       return {
@@ -271,46 +278,33 @@ export const mediaApi = {
    * @param {Array<File>} files - Массив файлов
    * @param {string|number|Object} eventIdentifier - ID/slug/name мероприятия или объект события
    * @param {Function} onProgress - Callback прогресса для каждого файла
-   * @returns {Promise<Array>} Массив результатов загрузки
+   * @returns {Promise<{results: Array, failed: Array}>} Загруженные фото и неудачи
    */
   async uploadEventPhotos(files, eventIdentifier, onProgress = null) {
-    try {
+    const totalFiles = files.length
 
-      const results = []
-      const totalFiles = files.length
-
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i]
-
-
-        const result = await this.uploadImageWithThumbnail(
-          file,
-          eventIdentifier,
-          (progress) => {
-            if (onProgress) {
-              // Общий прогресс: (завершенные файлы + прогресс текущего) / всего файлов
-              const totalProgress = ((i + (progress / 100)) / totalFiles) * 100
-              onProgress(Math.round(totalProgress), i + 1, totalFiles)
-            }
+    return uploadBatch(files, async (file, i) => {
+      const result = await this.uploadImageWithThumbnail(
+        file,
+        eventIdentifier,
+        (progress) => {
+          if (onProgress) {
+            // Общий прогресс: (завершенные файлы + прогресс текущего) / всего файлов
+            const totalProgress = ((i + (progress / 100)) / totalFiles) * 100
+            onProgress(Math.round(totalProgress), i + 1, totalFiles)
           }
-        )
+        }
+      )
 
-        results.push({
-          image_url: result.original.url,
-          thumbnail_url: result.thumbnail.url,
-          file_path: result.original.path,
-          thumbnail_path: result.thumbnail.path,
-          file_size: result.original.size,
-          file_name: file.name
-        })
+      return {
+        image_url: result.original.url,
+        thumbnail_url: result.thumbnail.url,
+        file_path: result.original.path,
+        thumbnail_path: result.thumbnail.path,
+        file_size: result.original.size,
+        file_name: file.name
       }
-
-      return results
-
-    } catch (error) {
-      console.error('❌ Ошибка загрузки фотографий мероприятия:', error)
-      throw error
-    }
+    })
   },
 
   /**

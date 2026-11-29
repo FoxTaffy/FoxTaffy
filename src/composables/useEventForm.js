@@ -274,12 +274,13 @@ export function useEventForm(notify) {
     try {
       const { mediaApi } = await import('@/api/media.js')
       lockFolder()
-      const results = await mediaApi.uploadEventPhotos(list, { photos_folder: folder.value }, (total) => { if (!stale()) progress.value = total })
+      const { results, failed } = await mediaApi.uploadEventPhotos(list, { photos_folder: folder.value }, (total) => { if (!stale()) progress.value = total })
       // Окно закрыли или открыли другое событие, пока шла загрузка
       if (stale()) return await dropFiles(photoUploads(results).map(file => file.path))
       photoUploads(results).forEach(trackUpload)
       photos.value = [...photos.value, ...results.map(result => ({ ...result, isNew: true }))]
-      notify(`Загружено фото: ${results.length}. Они сохранятся вместе с мероприятием`, 'success')
+      if (results.length) notify(`Загружено фото: ${results.length}. Они сохранятся вместе с мероприятием`, 'success')
+      if (failed.length) notify(`Не загрузились (${failed.length}): ${failed.map(item => item.name).join(', ')}. ${failed[0].message}`, 'error')
     } catch (err) {
       if (!stale()) notify(`Ошибка загрузки: ${err.message}`, 'error')
     } finally {

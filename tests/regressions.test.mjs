@@ -4,6 +4,7 @@ import { fileNameFor, fitWithin, outputType } from '../src/utils/imageEncode.js'
 import { isReservedFolder, participationLabel, toLocalDay } from '../src/utils/eventUtils.js'
 import { matchesFuzzySearch } from '../src/utils/searchUtils.js'
 import { setScrollLock } from '../src/utils/scrollLock.js'
+import { uploadBatch } from '../src/utils/uploadBatch.js'
 
 test('прозрачные форматы не превращаются в JPEG, расширение соответствует содержимому', () => {
   assert.equal(outputType('image/png'), 'image/webp')
@@ -45,4 +46,14 @@ test('закрытие верхнего окна не снимает блоки�
   setScrollLock('wizard', false)
   assert.ok(!classes.has('scroll-lock'))
   delete globalThis.document
+})
+
+test('сбой одного фото в пачке не теряет остальные', async () => {
+  const files = [{ name: 'a.jpg' }, { name: 'b.jpg' }, { name: 'c.jpg' }]
+  const { results, failed } = await uploadBatch(files, async (file) => {
+    if (file.name === 'b.jpg') throw new Error('Сбой сети')
+    return file.name
+  })
+  assert.deepEqual(results, ['a.jpg', 'c.jpg'])
+  assert.deepEqual(failed, [{ name: 'b.jpg', message: 'Сбой сети' }])
 })
