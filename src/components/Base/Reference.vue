@@ -84,12 +84,6 @@
               action="Полная история"
               :shots="historyShots"
             />
-            <div class="btn-actions">
-              <router-link to="/gallery" class="btn">
-                <i class="fas fa-images"></i>
-                <span>Галерея</span>
-              </router-link>
-            </div>
           </div>
         </div>
       </div>
