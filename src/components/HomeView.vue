@@ -3,7 +3,6 @@
     <div class="container">
       <!-- Подключаем компоненты -->
       <HeaderSection />
-      <GalleryPreviewSection />
       <ReferenceSection />
       <BioSection />
       <BloomlySection />
@@ -23,7 +22,6 @@
 
 <script>
 import HeaderSection from './Base/Header.vue'
-import GalleryPreviewSection from './Base/GalleryPreview.vue'
 import ReferenceSection from './Base/Reference.vue'
 import BioSection from './Base/Bio.vue'
 import BloomlySection from './Base/Bloomly.vue'
@@ -40,7 +38,6 @@ export default {
   },
   components: {
     HeaderSection,
-    GalleryPreviewSection,
     ReferenceSection,
     BioSection,
     BloomlySection,

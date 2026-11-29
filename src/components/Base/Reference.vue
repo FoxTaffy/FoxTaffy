@@ -88,6 +88,7 @@
         </div>
       </div>
     </div>
+    <GalleryPreview />
   </div>
 
   <!-- Лайтбокс для референса -->
@@ -108,10 +109,11 @@ import ReferenceSFW from '@/assets/Ref/Reference.png';
 import { setScrollLock } from '@/utils/scrollLock.js'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 import StoryTeaser from '@/components/ui/StoryTeaser.vue'
+import GalleryPreview from './GalleryPreview.vue'
 
 export default {
   name: 'ReferenceSection',
-  components: { StoryTeaser },
+  components: { StoryTeaser, GalleryPreview },
   data() {
     return {
       // Без картинки — «закрытая» карточка: интрига до перехода на страницу истории

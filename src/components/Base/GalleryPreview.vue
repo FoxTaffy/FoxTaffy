@@ -1,7 +1,7 @@
 <template>
-  <!-- Витрина галереи: заметный вход на отдельную страницу -->
-  <div class="section" id="gallery">
-    <h2 class="section-title">Галерея артов</h2>
+  <!-- Витрина галереи внутри блока референса: заметный вход на отдельную страницу -->
+  <div class="gallery-preview" id="gallery">
+    <h3 class="gallery-title">Галерея артов</h3>
     <p class="gallery-lead">Заказные арты с Fox Taffy от разных художников.</p>
 
     <div v-if="loading || tiles.length" class="gallery-mosaic" :aria-busy="loading">
@@ -59,6 +59,17 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.gallery-preview {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: var(--border-subtle);
+}
+
+.gallery-title {
+  margin-bottom: 0.35rem;
+  font-size: 1.35rem;
+}
+
 .gallery-lead {
   margin-bottom: 1.5rem;
   color: var(--text-muted);
