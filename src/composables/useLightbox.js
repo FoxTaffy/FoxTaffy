@@ -4,8 +4,10 @@
  */
 
 import { reactive, computed } from 'vue'
+import { setScrollLock } from '../utils/scrollLock.js'
 
 export function useLightbox(arts) {
+  const lockOwner = Symbol('lightbox')
   const lightbox = reactive({
     visible: false,
     imageUrl: '',
@@ -25,16 +27,14 @@ export function useLightbox(arts) {
     lightbox.currentIndex = index
     lightbox.visible = true
 
-    // Блокируем прокрутку страницы
-    document.body.style.overflow = 'hidden'
+    setScrollLock(lockOwner, true)
   }
 
   const closeLightbox = () => {
     lightbox.visible = false
     lightbox.art = null
 
-    // Восстанавливаем прокрутку
-    document.body.style.overflow = ''
+    setScrollLock(lockOwner, false)
   }
 
   const previousArt = () => {

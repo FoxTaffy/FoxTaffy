@@ -38,7 +38,7 @@
             <div class="ft-lightbox-meta">
               <div class="ft-lightbox-artist">
                 <img
-                  :src="lightbox.art?.artist_avatar || getDefaultAvatar(lightbox.art?.artist_name)"
+                  :src="lightbox.art?.artist_avatar || artistAvatar(lightbox.art?.artist_name)"
                   class="ft-lightbox-avatar"
                 >
                 <span class="ft-lightbox-artist-name">{{ lightbox.art?.artist_name }}</span>
@@ -54,6 +54,7 @@
 </template>
 
 <script setup>
+import { artistAvatar } from '@/utils/avatar'
 const props = defineProps({
   lightbox: { type: Object, required: true },
   canGoPrevious: { type: Boolean, default: false },
@@ -61,14 +62,6 @@ const props = defineProps({
 })
 
 defineEmits(['close', 'previous', 'next'])
-
-const getDefaultAvatar = (name) => {
-  const colors = ['FF7B25', '4CAF50', '2196F3', '9C27B0', 'FF5722']
-  const colorIndex = name ? name.length % colors.length : 0
-  const color = colors[colorIndex]
-  const initial = name ? name.charAt(0).toUpperCase() : '?'
-  return `https://ui-avatars.com/api/?name=${initial}&background=${color}&color=ffffff&size=64&bold=true&format=png`
-}
 
 const formatDate = (dateString) => {
   if (!dateString) return ''

@@ -54,6 +54,7 @@
 
 <script>
 import { mainSections, otherPages, socials } from '@/config/navigation'
+import { setScrollLock } from '@/utils/scrollLock.js'
 import { matchesFuzzySearch } from '@/utils/searchUtils'
 
 const COMMANDS = [
@@ -89,7 +90,7 @@ export default {
   beforeUnmount() {
     window.removeEventListener('keydown', this.onGlobalKey)
     window.removeEventListener('open-command-palette', this.open)
-    document.body.style.overflow = ''
+    setScrollLock('palette', false)
   },
   methods: {
     onGlobalKey(event) {
@@ -108,12 +109,12 @@ export default {
       this.isOpen = true
       this.query = ''
       this.active = 0
-      document.body.style.overflow = 'hidden'
+      setScrollLock('palette', true)
       this.$nextTick(() => this.$refs.input?.focus())
     },
     close() {
       this.isOpen = false
-      document.body.style.overflow = ''
+      setScrollLock('palette', false)
     },
     move(step) {
       const count = this.results.length

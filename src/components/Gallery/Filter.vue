@@ -32,7 +32,7 @@
           <i class="fas fa-tags"></i>
           <span>Теги</span>
           <span v-if="selectedTags.length > 0" class="filter-count">{{ selectedTags.length }}</span>
-          <i class="fas fa-chevron-down" :class="{ rotated: showDropdowns.tags }"></i>
+          <span class="filter-chevron" :class="{ rotated: showDropdowns.tags }"><i class="fas fa-chevron-down"></i></span>
         </button>
         
         <Transition name="ft-dropdown">
@@ -72,7 +72,7 @@
           <i class="fas fa-palette"></i>
           <span>Художники</span>
           <span v-if="selectedArtists.length > 0" class="filter-count">{{ selectedArtists.length }}</span>
-          <i class="fas fa-chevron-down" :class="{ rotated: showDropdowns.artists }"></i>
+          <span class="filter-chevron" :class="{ rotated: showDropdowns.artists }"><i class="fas fa-chevron-down"></i></span>
         </button>
         
         <Transition name="ft-dropdown">
@@ -94,7 +94,7 @@
                   @change="handleArtistChange($event, artist.name)"
                 >
                 <img
-                  :src="artist.avatar_url || getDefaultAvatar(artist.name)"
+                  :src="artist.avatar_url || artistAvatar(artist.name, 32)"
                   :alt="artist.name"
                   class="item-avatar"
                 >
@@ -117,7 +117,7 @@
           <i class="fas fa-paw"></i>
           <span>Персонажи</span>
           <span v-if="selectedCharacters.length > 0" class="filter-count">{{ selectedCharacters.length }}</span>
-          <i class="fas fa-chevron-down" :class="{ rotated: showDropdowns.characters }"></i>
+          <span class="filter-chevron" :class="{ rotated: showDropdowns.characters }"><i class="fas fa-chevron-down"></i></span>
         </button>
         
         <Transition name="ft-dropdown">
@@ -139,7 +139,7 @@
                   @change="handleCharacterChange($event, character.name)"
                 >
                 <img
-                  :src="character.avatar_url || getDefaultCharacterAvatar(character.name)"
+                  :src="character.avatar_url || characterAvatar(character.name, 32)"
                   :alt="character.name"
                   class="item-avatar"
                 >
@@ -159,7 +159,7 @@
         >
           <i class="fas fa-sort"></i>
           <span>{{ getSortLabel(currentSort) }}</span>
-          <i class="fas fa-chevron-down" :class="{ rotated: showDropdowns.sort }"></i>
+          <span class="filter-chevron" :class="{ rotated: showDropdowns.sort }"><i class="fas fa-chevron-down"></i></span>
         </button>
         
         <Transition name="ft-dropdown">
@@ -252,12 +252,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { artistAvatar, characterAvatar } from '@/utils/avatar'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 
 // ============================================
 // ✅ КОНСТАНТЫ
 // ============================================
 const DEBOUNCE_DELAY = 300
+let searchTimeout = null
 
 // ============================================
 // ✅ ИСПРАВЛЕНО: УБРАНО ДУБЛИРОВАНИЕ СОСТОЯНИЯ
@@ -270,7 +272,8 @@ const props = defineProps({
   selectedTags: { type: Array, default: () => [] },
   selectedArtists: { type: Array, default: () => [] },
   selectedCharacters: { type: Array, default: () => [] },
-  currentSort: { type: String, default: 'newest' }
+  currentSort: { type: String, default: 'newest' },
+  search: { type: String, default: '' }
 })
 
 // Emits
@@ -286,7 +289,13 @@ const emit = defineEmits([
 // ============================================
 // ✅ МИНИМАЛЬНОЕ ЛОКАЛЬНОЕ СОСТОЯНИЕ
 // ============================================
-const searchQuery = ref('')
+const searchQuery = ref(props.search)
+watch(() => props.search, (value) => {
+  if (value.trim() !== searchQuery.value.trim()) {
+    clearTimeout(searchTimeout)
+    searchQuery.value = value
+  }
+})
 
 // Дропдауны
 const showDropdowns = ref({
@@ -311,8 +320,6 @@ const sortOptions = ref([
   { label: 'По художнику', value: 'artist', icon: 'fas fa-user' }
 ])
 
-// Таймер для поиска
-let searchTimeout = null
 
 // ============================================
 // ✅ ВЫЧИСЛЯЕМЫЕ СВОЙСТВА НА ОСНОВЕ PROPS (БЕЗ ДУБЛИРОВАНИЯ)
@@ -340,32 +347,14 @@ const activeFiltersCount = computed(() => {
   return count
 })
 
-// ============================================
-// ✅ ИСПРАВЛЕННЫЕ АВАТАРЫ
-// ============================================
-const getDefaultAvatar = (name) => {
-  const colors = ['FF7B25', '4CAF50', '2196F3', '9C27B0', 'FF5722']
-  const colorIndex = name ? name.length % colors.length : 0
-  const color = colors[colorIndex]
-  const initial = name ? name.charAt(0).toUpperCase() : '?'
-  
-  // ✅ ИСПРАВЛЕНО: Используем надежный сервис
-  return `https://ui-avatars.com/api/?name=${initial}&background=${color}&color=ffffff&size=32&bold=true&format=png`
-}
-
-const getDefaultCharacterAvatar = (name) => {
-  const initial = encodeURIComponent(name ? name.charAt(0).toUpperCase() : '?')
-  return `https://ui-avatars.com/api/?name=${initial}&background=FF7B25&color=ffffff&size=32&bold=true&format=png`
-}
-
 const getArtistAvatar = (artistName) => {
   const artist = props.availableArtists.find(a => a.name === artistName)
-  return artist?.avatar_url || getDefaultAvatar(artistName)
+  return artist?.avatar_url || artistAvatar(artistName, 32)
 }
 
 const getCharacterAvatar = (characterName) => {
   const character = props.availableCharacters.find(c => c.name === characterName)
-  return character?.avatar_url || getDefaultCharacterAvatar(characterName)
+  return character?.avatar_url || characterAvatar(characterName, 32)
 }
 
 // ============================================
@@ -381,6 +370,7 @@ const handleSearchInput = (event) => {
 }
 
 const clearSearch = () => {
+  clearTimeout(searchTimeout)
   searchQuery.value = ''
   emit('search', '')
 }
@@ -472,6 +462,7 @@ const getSortLabel = (sortValue) => {
 // ОЧИСТКА ВСЕХ ФИЛЬТРОВ
 // ============================================
 const clearAllFilters = () => {
+  clearTimeout(searchTimeout)
   searchQuery.value = ''
   closeAllDropdowns()
   emit('clear-filters')
@@ -493,7 +484,6 @@ const handleClickOutside = (event) => {
 // ============================================
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
-  console.log('✅ Filter.vue оптимизирован с простым NSFW toggle!')
 })
 
 onBeforeUnmount(() => {
@@ -632,11 +622,12 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.filter-btn i.fa-chevron-down {
+.filter-chevron {
+  display: inline-flex;
   transition: transform 0.3s ease;
 }
 
-.filter-btn i.fa-chevron-down.rotated {
+.filter-chevron.rotated {
   transform: rotate(180deg);
 }
 

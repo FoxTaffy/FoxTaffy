@@ -21,21 +21,8 @@
         <span>{{ qualityBadge }}</span>
       </div>
 
-      <!-- NSFW blur overlay -->
-      <div
-        v-if="art.is_nsfw && !showNsfw && !isUnlocked"
-        class="ft-nsfw-overlay"
-        @click.stop="$emit('unlock-nsfw', art.id)"
-      >
-        <div class="ft-nsfw-overlay-content">
-          <i class="fas fa-eye-slash"></i>
-          <h4>Контент 18+</h4>
-          <p>Нажмите чтобы показать</p>
-        </div>
-      </div>
-
       <!-- Glassmorphism hover overlay с быстрыми действиями -->
-      <div class="ft-hover-overlay" v-if="!(art.is_nsfw && !showNsfw && !isUnlocked)">
+      <div class="ft-hover-overlay">
         <div class="ft-hover-actions">
           <button
             class="ft-action-btn ft-action-like"
@@ -43,7 +30,8 @@
             @click.stop="handleLike"
             :class="{ liked: isLiked }"
           >
-            <i :class="isLiked ? 'fas fa-heart' : 'far fa-heart'"></i>
+            <!-- key: FontAwesome подменяет <i> на svg, поэтому узел нужно пересоздавать -->
+            <span :key="String(isLiked)"><i :class="isLiked ? 'fas fa-heart' : 'far fa-heart'"></i></span>
           </button>
           <button
             class="ft-action-btn ft-action-view"
@@ -78,12 +66,10 @@
       <!-- Оптимизированное изображение -->
       <img
         v-if="isInView"
-        ref="imageRef"
         :src="currentImageUrl"
         :alt="art.title"
         class="ft-art-thumbnail"
         :class="{
-          'nsfw-blurred': art.is_nsfw && !showNsfw && !isUnlocked,
           'is-loading': !isLoaded,
           'is-loaded': isLoaded
         }"
@@ -105,7 +91,7 @@
       <!-- Художник -->
       <div class="ft-artist-pill" @click.stop="$emit('filter-artist', art.artist_name)">
         <img
-          :src="art.artist_avatar || getDefaultAvatar(art.artist_name)"
+          :src="art.artist_avatar || artistAvatar(art.artist_name)"
           :alt="art.artist_name"
           class="ft-artist-avatar"
         >
@@ -122,7 +108,7 @@
           <img
             v-for="(character, index) in art.characters.slice(0, 3)"
             :key="character.name + index"
-            :src="character.avatar || getDefaultCharacterAvatar(character.name)"
+            :src="character.avatar || characterAvatar(character.name)"
             :alt="character.name"
             class="ft-character-avatar"
             :title="character.name"
@@ -163,21 +149,19 @@
 </template>
 
 <script setup>
+import { artistAvatar, characterAvatar } from '@/utils/avatar'
 import { ref, computed } from 'vue'
 import { useImageOptimization } from '@/composables/useImageOptimization'
 
 const props = defineProps({
   art: { type: Object, required: true },
-  showNsfw: { type: Boolean, default: false },
-  isUnlocked: { type: Boolean, default: false },
   cardIndex: { type: Number, default: 0 }
 })
 
-defineEmits(['open-lightbox', 'unlock-nsfw', 'filter-artist', 'filter-character', 'filter-tag'])
+defineEmits(['open-lightbox', 'filter-artist', 'filter-character', 'filter-tag'])
 
 // Оптимизация изображений
-const { optimizeImageUrl, useLazyImage } = useImageOptimization()
-const imageRef = ref(null)
+const { useLazyImage } = useImageOptimization()
 const imageContainerRef = ref(null)
 
 // Ленивая загрузка
@@ -187,18 +171,10 @@ const { isLoaded, isInView, handleImageLoad } = useLazyImage(imageContainerRef)
 const isLiked = ref(false)
 const showTagsTooltip = ref(false)
 
-// Оптимизированный URL превью
+// Превью; если оно не открылось — оригинал
 const thumbnailFailed = ref(false)
-const optimizedImageUrl = computed(() => {
-  const url = props.art.thumbnail_url || props.art.image_url
-  return optimizeImageUrl(url, { width: 400, quality: 75 })
-})
-const currentImageUrl = computed(() => {
-  if (thumbnailFailed.value) {
-    return optimizeImageUrl(props.art.image_url, { width: 400, quality: 75 })
-  }
-  return optimizedImageUrl.value
-})
+const currentImageUrl = computed(() =>
+  (thumbnailFailed.value ? props.art.image_url : props.art.thumbnail_url || props.art.image_url))
 const handleImageError = () => {
   if (!thumbnailFailed.value && props.art.thumbnail_url && props.art.thumbnail_url !== props.art.image_url) {
     thumbnailFailed.value = true
@@ -222,20 +198,6 @@ const handleLike = () => {
 const openOriginal = () => {
   const url = props.art.image_url || props.art.thumbnail_url
   if (url) window.open(url, '_blank', 'noopener,noreferrer')
-}
-
-// Аватары по умолчанию
-const getDefaultAvatar = (name) => {
-  const colors = ['FF7B25', '4CAF50', '2196F3', '9C27B0', 'FF5722']
-  const colorIndex = name ? name.length % colors.length : 0
-  const color = colors[colorIndex]
-  const initial = name ? name.charAt(0).toUpperCase() : '?'
-  return `https://ui-avatars.com/api/?name=${initial}&background=${color}&color=ffffff&size=64&bold=true&format=png`
-}
-
-const getDefaultCharacterAvatar = (name) => {
-  const initial = encodeURIComponent(name ? name.charAt(0).toUpperCase() : '?')
-  return `https://ui-avatars.com/api/?name=${initial}&background=FF7B25&color=ffffff&size=64&bold=true&format=png`
 }
 
 const formatDate = (dateString) => {
@@ -541,60 +503,13 @@ const formatDate = (dateString) => {
   50%       { box-shadow: 0 0 22px rgba(255, 80, 80, 0.7); }
 }
 
-.ft-nsfw-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.82);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 5;
-  cursor: pointer;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 1rem 1rem 0 0;
-  transition: background 0.3s ease;
-}
 
-.ft-nsfw-overlay:hover {
-  background: rgba(0, 0, 0, 0.88);
-}
 
-.ft-nsfw-overlay-content {
-  text-align: center;
-  color: white;
-  padding: 2rem;
-}
 
-.ft-nsfw-overlay-content i {
-  font-size: 2.8rem;
-  margin-bottom: 0.75rem;
-  color: var(--danger);
-  display: block;
-  transition: transform 0.3s ease, color 0.3s ease;
-}
 
-.ft-nsfw-overlay:hover .ft-nsfw-overlay-content i {
-  color: #ff8a80;
-  transform: scale(1.1);
-}
 
-.ft-nsfw-overlay-content h4 {
-  margin: 0 0 0.4rem 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-}
 
-.ft-nsfw-overlay-content p {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #ccc;
-}
 
-.ft-art-thumbnail.nsfw-blurred {
-  filter: blur(22px);
-  transform: scale(1.1);
-}
 
 /* ===================================================
    ИНФОРМАЦИЯ ОБ АРТЕ

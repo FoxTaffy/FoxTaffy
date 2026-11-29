@@ -77,7 +77,7 @@
     <!-- Уведомления -->
     <div v-if="notification.show" class="fox-taffy-notification" :class="'fox-taffy-' + notification.type">
       <div class="fox-taffy-notification-content">
-        <i :class="getNotificationIcon() + ' fox-taffy-notification-icon'"></i>
+        <span :key="notification.type"><i :class="getNotificationIcon() + ' fox-taffy-notification-icon'"></i></span>
         <span>{{ notification.message }}</span>
       </div>
     </div>
@@ -85,7 +85,8 @@
 </template>
 
 <script>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onBeforeUnmount } from 'vue';
+import { useNotifications } from '@/composables/useNotifications';
 import { useNsfwToggle } from '@/composables/useNsfwToggle';
 import ReferenceSFW from '@/assets/Ref/Reference.png';
 import ReferenceNSFW from '@/assets/Ref/Reference_NSFW.png';
@@ -141,16 +142,8 @@ export default {
       ]
     });
     
-    // Состояние UI
-    const notification = reactive({
-      show: false,
-      message: '',
-      type: 'info',
-      timeout: null
-    });
-    
-    const colorCopied = ref(false);
-    const copiedColorText = ref('');
+    const { notification, showNotification, closeNotification, getNotificationIcon } = useNotifications();
+    onBeforeUnmount(closeNotification);
     
     // Вычисляемые свойства
     const currentReferenceUrl = computed(() => {
@@ -161,76 +154,23 @@ export default {
     });
     
     // Методы
-    const toggleReferenceType = () => {
-      console.log('🔄 Reference: toggleReferenceType вызван, текущее showNsfw:', showNsfw.value);
-      toggleNsfw();
-      console.log('✅ Reference: после toggle, новое showNsfw:', showNsfw.value);
-    };
-    
-    const copyColor = (color) => {
-      const colorValue = color.hex;
-      
-      navigator.clipboard.writeText(colorValue)
-        .then(() => {
-          copiedColorText.value = `${color.name}: ${colorValue}`;
-          colorCopied.value = true;
-          
-          setTimeout(() => {
-            colorCopied.value = false;
-          }, 2000);
-          
-          showNotification(`Цвет скопирован: ${colorValue}`, 'success');
-        })
-        .catch(() => {
-          showNotification('Не удалось скопировать цвет', 'error');
-        });
-    };
-    
-    const showNotification = (message, type = 'info') => {
-      if (notification.timeout) {
-        clearTimeout(notification.timeout);
-        notification.timeout = null;
-      }
-      
-      notification.message = message;
-      notification.type = type;
-      notification.show = true;
-      
-      notification.timeout = setTimeout(() => {
-        notification.show = false;
-        notification.timeout = null;
-      }, 3000);
-    };
-    
-    const getNotificationIcon = () => {
-      switch (notification.type) {
-        case 'success': return 'fas fa-check-circle';
-        case 'error': return 'fas fa-exclamation-circle';
-        case 'warning': return 'fas fa-exclamation-triangle';
-        default: return 'fas fa-info-circle';
+    const copyColor = async (color) => {
+      try {
+        await navigator.clipboard.writeText(color.hex);
+        showNotification(`Цвет скопирован: ${color.hex}`, 'success');
+      } catch {
+        showNotification('Не удалось скопировать цвет', 'error');
       }
     };
-    
-    // Хуки жизненного цикла (NSFW состояние инициализируется в composable)
     
     return {
-      // Состояние референса
       showNsfw,
       currentReferenceUrl,
-      
-      // Данные персонажа
       characterColors,
       artist,
-      
-      // UI состояния
       notification,
-      colorCopied,
-      copiedColorText,
-      
-      // Методы
-      toggleReferenceType,
+      toggleReferenceType: toggleNsfw,
       copyColor,
-      showNotification,
       getNotificationIcon
     };
   }

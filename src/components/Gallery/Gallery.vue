@@ -5,22 +5,20 @@
 
     <!-- Фильтры -->
     <Filter
-      @search="handleSearch"
-      @filter-tags="handleTagFilter"
-      @filter-artists="handleArtistFilter"
-      @filter-characters="handleCharacterFilter"
-      @sort-change="handleSortChange"
+      :search="filters.search"
+      :available-tags="dictionaries.tags"
+      :available-artists="dictionaries.artists"
+      :available-characters="dictionaries.characters"
+      :selected-tags="filters.tags"
+      :selected-artists="filters.artists"
+      :selected-characters="filters.characters"
+      :current-sort="filters.sort"
+      @search="applyFilters({ search: $event })"
+      @filter-tags="applyFilters({ tags: $event })"
+      @filter-artists="applyFilters({ artists: $event })"
+      @filter-characters="applyFilters({ characters: $event })"
+      @sort-change="applyFilters({ sort: $event })"
       @clear-filters="handleClearFilters"
-      @filter-by-tag="handleFilterByTag"
-      @filter-by-artist="handleFilterByArtist"
-      @filter-by-species="handleFilterBySpecies"
-      :available-tags="availableTags"
-      :available-artists="availableArtists"
-      :available-characters="availableCharacters"
-      :selected-tags="filters.selectedTags.value"
-      :selected-artists="filters.selectedArtists.value"
-      :selected-characters="filters.selectedCharacters.value"
-      :current-sort="filters.currentSort.value"
     />
 
     <!-- Галерея -->
@@ -33,14 +31,14 @@
         <div class="ft-error-emoji">😿</div>
         <p>Упс! Что-то пошло не так...</p>
         <p class="ft-error-message">{{ error }}</p>
-        <button @click="loadArts" class="ft-retry-btn">
+        <button @click="reload" class="ft-retry-btn">
           <i class="fas fa-redo"></i>
           Попробовать снова
         </button>
       </div>
 
       <!-- Пустой результат -->
-      <div v-else-if="arts.length === 0 && !loading" class="ft-no-arts-message">
+      <div v-else-if="!visibleArts.length" class="ft-no-arts-message">
         <div class="ft-empty-emoji">🔍</div>
         <p>Фурри-арты не найдены TwT</p>
         <p class="ft-no-arts-hint">Попробуйте изменить фильтры или поискать другие виды</p>
@@ -56,20 +54,20 @@
         <div class="ft-results-bar">
           <div class="ft-results-count">
             <i class="fas fa-images"></i>
-            <span>{{ arts.length }} {{ arts.length === 1 ? 'арт' : 'артов' }}</span>
+            <span>{{ countLabel }}</span>
           </div>
           <div class="ft-results-filters" v-if="hasActiveFilters">
-            <span class="ft-filter-badge" v-if="filters.searchQuery.value">
-              <i class="fas fa-search"></i> {{ filters.searchQuery.value }}
+            <span class="ft-filter-badge" v-if="filters.search">
+              <i class="fas fa-search"></i> {{ filters.search }}
             </span>
-            <span class="ft-filter-badge" v-if="filters.selectedTags.value.length">
-              <i class="fas fa-tags"></i> {{ filters.selectedTags.value.length }}
+            <span class="ft-filter-badge" v-if="filters.tags.length">
+              <i class="fas fa-tags"></i> {{ filters.tags.length }}
             </span>
-            <span class="ft-filter-badge" v-if="filters.selectedArtists.value.length">
-              <i class="fas fa-palette"></i> {{ filters.selectedArtists.value.length }}
+            <span class="ft-filter-badge" v-if="filters.artists.length">
+              <i class="fas fa-palette"></i> {{ filters.artists.length }}
             </span>
-            <span class="ft-filter-badge" v-if="filters.selectedCharacters.value.length">
-              <i class="fas fa-paw"></i> {{ filters.selectedCharacters.value.length }}
+            <span class="ft-filter-badge" v-if="filters.characters.length">
+              <i class="fas fa-paw"></i> {{ filters.characters.length }}
             </span>
           </div>
         </div>
@@ -78,23 +76,20 @@
         <Transition name="ft-grid-switch" mode="out-in">
           <GalleryGrid
             :key="filterKey"
-            :arts="arts"
-            :show-nsfw="showNsfw"
-            :is-nsfw-unlocked="filters.isNsfwArtUnlocked"
+            :arts="visibleArts"
             @open-lightbox="lightbox.openLightbox"
-            @unlock-nsfw="handleUnlockNsfw"
-            @filter-artist="quickFilterByArtist"
-            @filter-character="quickFilterBySpecies"
-            @filter-tag="quickFilterByTag"
+            @filter-artist="quickFilter('artists', $event, 'художнику')"
+            @filter-character="quickFilter('characters', $event, 'персонажу')"
+            @filter-tag="quickFilter('tags', $event, 'тегу')"
           />
         </Transition>
       </div>
 
       <!-- Кнопка "Загрузить ещё" -->
       <div v-if="hasMoreArts && !loading" class="ft-load-more-container">
-        <button @click="loadMoreArts" class="ft-load-more-btn" :disabled="loadingMore">
-          <i v-if="loadingMore" class="fas fa-spinner fa-spin"></i>
-          <i v-else class="fas fa-paw"></i>
+        <button @click="fetchArts({ append: true })" class="ft-load-more-btn" :disabled="loadingMore">
+          <span v-if="loadingMore"><i class="fas fa-spinner fa-spin"></i></span>
+          <span v-else><i class="fas fa-paw"></i></span>
           <span>{{ loadingMore ? 'Загружаем...' : 'Загрузить ещё артов OwO' }}</span>
         </button>
       </div>
@@ -111,366 +106,149 @@
     />
 
     <!-- Уведомления -->
-    <div v-if="notifications.notification.show" class="ft-notification" :class="notifications.notification.type">
-      <span class="ft-notification-emoji">{{ notifications.getNotificationEmoji() }}</span>
-      <span>{{ notifications.notification.message }}</span>
-      <button @click="notifications.closeNotification">×</button>
+    <div v-if="notification.show" class="ft-notification" :class="notification.type">
+      <span class="ft-notification-emoji">{{ getNotificationEmoji() }}</span>
+      <span>{{ notification.message }}</span>
+      <button @click="closeNotification">×</button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import Reference from './Reference.vue'
+import Reference from './GalleryReference.vue'
 import Filter from './Filter.vue'
-import GalleryCard from './GalleryCard.vue'
 import GalleryGrid from './GalleryGrid.vue'
 import GallerySkeleton from './GallerySkeleton.vue'
 import GalleryLightbox from './GalleryLightbox.vue'
 import { furryApi as api } from '@/api'
-import { useGalleryFilters } from '@/composables/useGalleryFilters'
 import { useLightbox } from '@/composables/useLightbox'
 import { useNotifications } from '@/composables/useNotifications'
 import { useNsfwToggle } from '@/composables/useNsfwToggle'
+import { pluralize } from '@/utils/format'
 
-// ============================================
-// КОМПОЗАБЛЫ
-// ============================================
-const filters = useGalleryFilters()
+const ITEMS_PER_PAGE = parseInt(import.meta.env.VITE_ARTS_PER_PAGE) || 24
+
 const route = useRoute()
-const notifications = useNotifications()
-const { showNsfw } = useNsfwToggle() // NSFW состояние синхронизировано с Reference.vue
+const { notification, showNotification, closeNotification, getNotificationEmoji } = useNotifications()
+const { showNsfw } = useNsfwToggle() // общий переключатель с Reference.vue
 
-// ============================================
-// СОСТОЯНИЕ ДАННЫХ
-// ============================================
+const filters = reactive({
+  search: typeof route.query.search === 'string' ? route.query.search.slice(0, 80) : '',
+  tags: [],
+  artists: [],
+  characters: [],
+  sort: 'newest'
+})
+
 const arts = ref([])
-const artists = ref([])
-const tags = ref([])
-const species = ref([])
+const dictionaries = reactive({ artists: [], tags: [], characters: [] })
 const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref('')
 const hasMoreArts = ref(false)
-const currentOffset = ref(0)
-
-// filterKey меняется при каждой смене фильтров — вызывает re-mount GalleryGrid
-// с анимацией появления карточек
+// Меняется вместе с новой выдачей: сетка перемонтируется с анимацией
 const filterKey = ref(0)
-const bumpFilterKey = () => { filterKey.value++ }
 
-// Лайтбокс
-const lightbox = useLightbox(arts)
+// Пока перезагружается выдача после выключения 18+, такие арты уже не показываются
+const visibleArts = computed(() => (showNsfw.value ? arts.value : arts.value.filter(art => !art.is_nsfw)))
+const lightbox = useLightbox(visibleArts)
 
-// ============================================
-// КОНСТАНТЫ
-// ============================================
-const ITEMS_PER_PAGE = parseInt(import.meta.env.VITE_ARTS_PER_PAGE) || 24
-
-// Флаги инициализации
-const isInitialized = ref(false)
-const initialLoadComplete = ref(false)
-
-// ============================================
-// ВЫЧИСЛЯЕМЫЕ СВОЙСТВА
-// ============================================
-const availableTags = computed(() => tags.value)
-const availableArtists = computed(() => artists.value)
-const availableCharacters = computed(() => species.value)
-
-const hasActiveFilters = computed(() => {
-  return filters.searchQuery.value.trim() !== '' ||
-         filters.selectedTags.value.length > 0 ||
-         filters.selectedArtists.value.length > 0 ||
-         filters.selectedCharacters.value.length > 0 ||
-         filters.currentContentFilter.value !== 'all'
+const hasActiveFilters = computed(() =>
+  !!(filters.search.trim() || filters.tags.length || filters.artists.length || filters.characters.length))
+const countLabel = computed(() => {
+  const count = visibleArts.value.length
+  return `${hasMoreArts.value ? 'Показано ' : ''}${count} ${pluralize(count, ['арт', 'арта', 'артов'])}`
 })
 
-// ============================================
-// ЗАГРУЗКА ДАННЫХ
-// ============================================
-const loadAllData = async () => {
-  if (isInitialized.value) {
-    console.log('⏭️ Данные уже инициализированы, пропускаем загрузку')
-    return
-  }
+// Номер последнего запроса: ответы более ранних отбрасываются
+let latest = 0
 
-  console.log('🔄 Начинаем единоразовую загрузку всех данных...')
-  loading.value = true
-  error.value = ''
-
-  try {
-    console.log(`📡 Загружаем данные с showNsfw: ${showNsfw.value}`)
-    const allData = await api.loadAllData({
-      search: filters.searchQuery.value.trim(),
-      tags: filters.selectedTags.value,
-      artists: filters.selectedArtists.value,
-      characters: filters.selectedCharacters.value,
-      showNsfw: showNsfw.value,
-      sort: filters.currentSort.value,
-      limit: ITEMS_PER_PAGE,
-      offset: 0
-    })
-
-    // Устанавливаем все данные одновременно
-    arts.value = allData.arts
-    artists.value = allData.artists
-    tags.value = allData.tags
-    species.value = allData.characters
-
-    hasMoreArts.value = allData.arts.length === ITEMS_PER_PAGE
-    currentOffset.value = allData.arts.length
-
-    isInitialized.value = true
-    initialLoadComplete.value = true
-
-    const nsfwCount = allData.arts.filter(art => art.is_nsfw).length
-    const sfwCount = allData.arts.filter(art => !art.is_nsfw).length
-    console.log(`📊 Загружено: артов ${allData.arts.length} (SFW: ${sfwCount}, NSFW: ${nsfwCount})`)
-    console.log(`📊 Художников: ${allData.artists.length}, Тегов: ${allData.tags.length}, Персонажей: ${allData.characters.length}`)
-    console.log(`🔞 showNsfw был: ${showNsfw.value} → ${nsfwCount > 0 ? 'NSFW арты загружены ✅' : 'NSFW артов нет ⚠️'}`)
-    console.log('✅ Все данные загружены оптимизированно!')
-
-  } catch (err) {
-    error.value = err.message || 'Ошибка загрузки фурри-артов'
-    console.error('❌ Ошибка загрузки данных:', err)
-  } finally {
-    loading.value = false
-  }
-}
-
-const loadArts = async (isLoadMore = false) => {
-  if (!initialLoadComplete.value && !isLoadMore) {
-    console.log('⏭️ Инициализация не завершена, отложим загрузку артов')
-    return
-  }
-
-  if (isLoadMore) {
-    loadingMore.value = true
-  } else {
+async function fetchArts({ append = false } = {}) {
+  if (append && (loading.value || loadingMore.value)) return
+  const id = ++latest
+  if (append) loadingMore.value = true
+  else {
     loading.value = true
-    currentOffset.value = 0
-  }
-
-  error.value = ''
-
-  try {
-    const options = {
-      search: filters.searchQuery.value.trim(),
-      tags: filters.selectedTags.value,
-      artists: filters.selectedArtists.value,
-      characters: filters.selectedCharacters.value,
-      showNsfw: showNsfw.value,
-      sort: filters.currentSort.value,
-      limit: ITEMS_PER_PAGE,
-      offset: currentOffset.value
-    }
-
-    console.log('🔍 Загружаем арты с опциями:', options)
-
-    const newArts = await api.getFurryArts(options)
-
-    if (isLoadMore) {
-      arts.value = [...arts.value, ...newArts]
-    } else {
-      arts.value = newArts
-    }
-
-    hasMoreArts.value = newArts.length === ITEMS_PER_PAGE
-    currentOffset.value += newArts.length
-
-    const nsfwCount = newArts.filter(art => art.is_nsfw).length
-    const sfwCount = newArts.filter(art => !art.is_nsfw).length
-    console.log(`📊 Загружено артов: ${newArts.length} (SFW: ${sfwCount}, NSFW: ${nsfwCount})`)
-    console.log(`🔞 showNsfw=${showNsfw.value} → ${nsfwCount > 0 ? 'NSFW арты загружены ✅' : 'NSFW артов нет ⚠️'}`)
-
-  } catch (err) {
-    error.value = err.message || 'Ошибка загрузки фурри-артов'
-    console.error('❌ Ошибка загрузки артов:', err)
-  } finally {
-    loading.value = false
     loadingMore.value = false
   }
-}
+  error.value = ''
 
-const loadMoreArts = () => {
-  loadArts(true)
-}
-
-// ============================================
-// ОБРАБОТЧИКИ ФИЛЬТРОВ
-// ============================================
-const handleSearch = (query) => {
-  console.log('🔍 handleSearch:', query)
-  filters.searchQuery.value = query
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
+  try {
+    const page = await api.getFurryArts({
+      ...filters,
+      search: filters.search.trim(),
+      showNsfw: showNsfw.value,
+      limit: ITEMS_PER_PAGE,
+      offset: append ? arts.value.length : 0
+    })
+    if (id !== latest) return
+    arts.value = append ? [...arts.value, ...page] : page
+    hasMoreArts.value = page.length === ITEMS_PER_PAGE
+    if (!append) filterKey.value++
+  } catch (err) {
+    if (id !== latest) return
+    console.error('Ошибка загрузки артов:', err)
+    if (append) showNotification('Не удалось загрузить ещё арты', 'error')
+    else error.value = err.message || 'Ошибка загрузки фурри-артов'
+  } finally {
+    if (id === latest) {
+      loading.value = false
+      loadingMore.value = false
     }
-  })
+  }
 }
 
-const handleTagFilter = (tagNames) => {
-  console.log('🏷️ handleTagFilter:', tagNames)
-  filters.selectedTags.value = [...tagNames]
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
+// Списки фильтров: без них галерея работает, поэтому их ошибка не мешает показу артов
+async function fetchDictionaries() {
+  const options = { sfwOnly: !showNsfw.value }
+  const [artists, tags, characters] = await Promise.allSettled([
+    api.getFurryArtists(options), api.getFurryTags(options), api.getSpecies(options)
+  ])
+  for (const [key, result] of Object.entries({ artists, tags, characters })) {
+    if (result.status === 'fulfilled') dictionaries[key] = result.value
+    else console.error('Ошибка загрузки фильтров:', result.reason)
+  }
 }
 
-const handleArtistFilter = (artistNames) => {
-  console.log('🎨 handleArtistFilter:', artistNames)
-  filters.selectedArtists.value = [...artistNames]
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
+const reload = () => {
+  fetchArts()
+  if (!dictionaries.artists.length) fetchDictionaries()
 }
 
-const handleCharacterFilter = (characterNames) => {
-  console.log('🦊 handleCharacterFilter:', characterNames)
-  filters.selectedCharacters.value = [...characterNames]
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
-}
-
-const handleSortChange = (sort) => {
-  console.log('📊 handleSortChange:', sort)
-  filters.currentSort.value = sort
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
+function applyFilters(patch) {
+  Object.assign(filters, patch)
+  fetchArts()
 }
 
 const handleClearFilters = () => {
-  console.log('🧹 handleClearFilters: Сбрасываем все фильтры')
-  filters.clearFilters()
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
-  notifications.showNotification('Все фильтры сброшены! 🧹', 'success')
+  applyFilters({ search: '', tags: [], artists: [], characters: [], sort: 'newest' })
+  showNotification('Все фильтры сброшены! 🧹', 'success')
 }
 
-// Быстрые фильтры
-const quickFilterByTag = (tagName) => {
-  console.log('🏷️ Быстрый фильтр по тегу:', tagName)
-  filters.selectedTags.value = [tagName]
-  filters.selectedArtists.value = []
-  filters.selectedCharacters.value = []
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
-  notifications.showNotification(`Фильтр по тегу: ${tagName} 🏷️`, 'info')
+function quickFilter(kind, name, label) {
+  applyFilters({ tags: [], artists: [], characters: [], [kind]: [name] })
+  showNotification(`Фильтр по ${label}: ${name}`, 'info')
 }
 
-const quickFilterByArtist = (artistName) => {
-  console.log('🎨 Быстрый фильтр по художнику:', artistName)
-  filters.selectedArtists.value = [artistName]
-  filters.selectedTags.value = []
-  filters.selectedCharacters.value = []
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
-  notifications.showNotification(`Фильтр по художнику: ${artistName} 🎨`, 'info')
-}
-
-const quickFilterBySpecies = (speciesName) => {
-  console.log('🦊 Быстрый фильтр по персонажу:', speciesName)
-  filters.selectedCharacters.value = [speciesName]
-  filters.selectedTags.value = []
-  filters.selectedArtists.value = []
-  filters.debouncedApplyFilters(() => {
-    if (initialLoadComplete.value) {
-      loadArts()
-      bumpFilterKey()
-    }
-  })
-  notifications.showNotification(`Фильтр по персонажу: ${speciesName} 🦊`, 'info')
-}
-
-// Старые обработчики для совместимости
-const handleFilterByTag = quickFilterByTag
-const handleFilterByArtist = quickFilterByArtist
-const handleFilterBySpecies = quickFilterBySpecies
-
-// ============================================
-// NSFW ОБРАБОТЧИКИ
-// ============================================
-const handleUnlockNsfw = (artId) => {
-  filters.unlockNsfwArt(artId)
-  notifications.showNotification('NSFW контент разблокирован 🔓', 'warning')
-}
-
-// ============================================
-// РЕАКТИВНОСТЬ - ОТСЛЕЖИВАНИЕ NSFW
-// ============================================
-// Следим за изменением NSFW и перезагружаем арты
-watch(showNsfw, (newValue, oldValue) => {
-  console.log(`👀 Watch NSFW сработал: ${oldValue} → ${newValue}, initialLoadComplete: ${initialLoadComplete.value}`)
-
-  if (initialLoadComplete.value && newValue !== oldValue) {
-    console.log(`🔄 NSFW изменен, перезагружаем арты...`)
-    notifications.showNotification(
-      newValue ? 'NSFW контент включен 🔞' : 'Только SFW контент ✅',
-      'info'
-    )
-    loadArts()
-    bumpFilterKey()
-  } else if (!initialLoadComplete.value) {
-    console.log(`⏳ Начальная загрузка еще не завершена, пропускаем перезагрузку`)
-  }
+watch(showNsfw, (value) => {
+  showNotification(value ? 'NSFW контент включен 🔞' : 'Только SFW контент ✅', 'info')
+  fetchArts()
+  fetchDictionaries()
 })
 
-// ============================================
-// ЖИЗНЕННЫЙ ЦИКЛ
-// ============================================
-onMounted(async () => {
-  console.log('🚀 Инициализация оптимизированной Gallery.vue...')
-
-  // Загружаем настройки
-  filters.loadSettings()
-  if (typeof route.query.search === 'string') filters.searchQuery.value = route.query.search.slice(0, 80)
-
-  // Загружаем данные только один раз
-  await loadAllData()
-
-  // Настраиваем обработчики событий
+onMounted(() => {
   window.addEventListener('keydown', lightbox.handleKeyDown)
-
-  console.log('✅ Оптимизированная Gallery.vue инициализирована!')
-  console.log('✨ Использованы композаблы: useGalleryFilters, useLightbox, useNotifications, useNsfwToggle')
-  console.log('✨ Использованы подкомпоненты: GalleryCard, GalleryGrid, GallerySkeleton, GalleryLightbox')
-  console.log('✨ Применена оптимизация изображений с IntersectionObserver')
-  console.log('✨ Добавлен v-memo для предотвращения лишних ре-рендеров')
-  console.log(`✨ NSFW синхронизирован с Reference.vue, текущее состояние: ${showNsfw.value}`)
+  fetchArts()
+  fetchDictionaries()
 })
 
 onBeforeUnmount(() => {
+  latest++
+  lightbox.closeLightbox()
   window.removeEventListener('keydown', lightbox.handleKeyDown)
-  filters.cleanup()
+  closeNotification()
 })
 </script>
 

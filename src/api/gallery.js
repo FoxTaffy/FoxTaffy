@@ -2,14 +2,18 @@ import { select, selectOne, adminDb, insert, update, remove, idList } from './cl
 import { filterArts, needsClientFilter } from '../utils/galleryFilter.js'
 
 const ART_SORT = {
-  newest: 'upload_date.desc',
-  oldest: 'upload_date.asc',
-  alphabetical: 'title.asc',
-  'alphabetical-desc': 'title.desc',
-  artist: 'upload_date.desc'
+  // id вторым ключом: без него страницы с одинаковыми значениями пересекались
+  newest: 'upload_date.desc,id.asc',
+  oldest: 'upload_date.asc,id.asc',
+  alphabetical: 'title.asc,id.asc',
+  'alphabetical-desc': 'title.desc,id.asc',
+  artist: 'upload_date.desc,id.asc'
 }
 
 const DEFAULT_PERSON = 'Fox Taffy'
+
+const BULK_SIZE = 100
+const chunks = (ids) => Array.from({ length: Math.ceil(ids.length / BULK_SIZE) }, (_, i) => ids.slice(i * BULK_SIZE, (i + 1) * BULK_SIZE))
 
 const quoted = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`
 
@@ -37,10 +41,12 @@ const toArt = (art) => {
 }
 
 /** Строки справочника вместе с числом артов, по убыванию. */
-const withCounts = async (table, linkTable, column, linkFilter = {}) => {
+const withCounts = async (table, linkTable, column, linkFilter = {}, sfwOnly = false) => {
   const [rows, links] = await Promise.all([
     select(table, { select: '*', order: `${table === 'persons' ? 'nickname' : 'name'}.asc` }),
-    select(linkTable, { select: column, ...linkFilter })
+    select(linkTable, sfwOnly
+      ? { select: `${column},arts!inner(is_nsfw)`, 'arts.is_nsfw': 'is.false', ...linkFilter }
+      : { select: column, ...linkFilter })
   ])
   const counts = new Map()
   for (const link of links) counts.set(link[column], (counts.get(link[column]) || 0) + 1)
@@ -61,6 +67,37 @@ const createUnique = async (table, column, value, takenMessage, extra = {}) => {
   return insert(table, { [column]: value, ...extra })
 }
 
+const tagIds = async (names) => {
+  const ids = []
+  for (const name of names) ids.push(await findOrCreate('tags', 'name', name))
+  return ids
+}
+
+const characterIds = async (names) => {
+  const ids = []
+  for (const name of names) {
+    ids.push(await findId('fursonas', 'name', name) ||
+      (await insert('fursonas', { name, person_id: await defaultPersonId() })).id)
+  }
+  return ids
+}
+
+const linkAll = async (table, column, artId, ids) => {
+  if (!ids.length) return
+  await adminDb(table, {
+    method: 'POST',
+    query: { on_conflict: `art_id,${column}` },
+    prefer: 'resolution=ignore-duplicates',
+    body: [...new Set(ids)].map(id => ({ art_id: artId, [column]: id }))
+  })
+}
+
+// Сначала добавляем новые связи, потом убираем лишние: сбой не оставит арт без тегов
+const replaceLinks = async (table, column, artId, ids) => {
+  await linkAll(table, column, artId, ids)
+  await remove(table, { art_id: `eq.${artId}`, ...(ids.length ? { [column]: `not.${idList(ids)}` } : {}) })
+}
+
 export const galleryApi = {
   async getFurryArts({ search = '', tags = [], artists = [], characters = [], showNsfw = false, sort = 'newest', limit = 24, offset = 0 } = {}) {
     const params = {
@@ -71,39 +108,30 @@ export const galleryApi = {
     }
     // Поиск, теги и персонажи фильтруются здесь, поэтому страницу в этом случае
     // нарезаем после фильтра: limit в запросе терял бы совпадения
-    const local = needsClientFilter({ search, tags, characters })
+    // Имя художника лежит в связанной таблице, поэтому и этот порядок строится здесь
+    const local = sort === 'artist' || needsClientFilter({ search, tags, characters })
     if (!local) Object.assign(params, { limit: limit || undefined, offset: offset || undefined })
     if (artists.length) params['art_collaborators.persons.nickname'] = `in.(${artists.map(quoted).join(',')})`
 
     const arts = (await select('arts', params)).map(toArt)
     if (!local) return arts
     const found = filterArts(arts, { search, tags, characters })
+    if (sort === 'artist') found.sort((a, b) => a.artist_name.localeCompare(b.artist_name, 'ru'))
     return limit ? found.slice(offset, offset + limit) : found.slice(offset)
   },
 
-  async getFurryArtists() {
-    const rows = await withCounts('persons', 'art_collaborators', 'person_id', { role: 'eq.main_artist' })
+  // sfwOnly: публичные счётчики не должны учитывать скрытые 18+
+  async getFurryArtists({ sfwOnly = false } = {}) {
+    const rows = await withCounts('persons', 'art_collaborators', 'person_id', { role: 'eq.main_artist' }, sfwOnly)
     return rows.map(row => ({ ...row, name: row.nickname, artCount: row.count }))
   },
 
-  async getFurryTags() {
-    return (await withCounts('tags', 'art_tags', 'tag_id')).map(row => ({ ...row, useCount: row.count }))
+  async getFurryTags({ sfwOnly = false } = {}) {
+    return (await withCounts('tags', 'art_tags', 'tag_id', {}, sfwOnly)).map(row => ({ ...row, useCount: row.count }))
   },
 
-  async getSpecies() {
-    return (await withCounts('fursonas', 'art_fursonas', 'fursona_id')).map(row => ({ ...row, useCount: row.count }))
-  },
-
-  async loadAllData(options = {}) {
-    const results = await Promise.allSettled([
-      this.getFurryArts(options), this.getFurryArtists(), this.getFurryTags(), this.getSpecies()
-    ])
-    const [arts, artists, tags, characters] = results.map(result => {
-      if (result.status === 'fulfilled') return result.value
-      console.error('Ошибка загрузки галереи:', result.reason)
-      return []
-    })
-    return { arts, artists, tags, characters }
+  async getSpecies({ sfwOnly = false } = {}) {
+    return (await withCounts('fursonas', 'art_fursonas', 'fursona_id', {}, sfwOnly)).map(row => ({ ...row, useCount: row.count }))
   },
 
   // ── Арты ──
@@ -117,32 +145,34 @@ export const galleryApi = {
       is_nsfw: !!data.is_nsfw
     })
     if (!art) throw new Error('Не удалось создать арт')
-    await adminDb('art_collaborators', { method: 'POST', body: { art_id: art.id, person_id: artistId, role: 'main_artist' } })
+    try {
+      await adminDb('art_collaborators', { method: 'POST', body: { art_id: art.id, person_id: artistId, role: 'main_artist' } })
+    } catch (error) {
+      // Арт без художника не виден в галерее: убираем недосозданную запись
+      await remove('arts', { id: `eq.${art.id}` }).catch(() => {})
+      throw error
+    }
     return art
   },
 
   async addArtTags(artId, names) {
-    for (const name of names) {
-      const tagId = await findOrCreate('tags', 'name', name)
-      await adminDb('art_tags', { method: 'POST', body: { art_id: artId, tag_id: tagId } })
-    }
+    await linkAll('art_tags', 'tag_id', artId, await tagIds(names))
   },
 
   async addArtCharacters(artId, names) {
-    for (const name of names) {
-      const fursonaId = await findId('fursonas', 'name', name) ||
-        (await insert('fursonas', { name, person_id: await defaultPersonId() })).id
-      await adminDb('art_fursonas', { method: 'POST', body: { art_id: artId, fursona_id: fursonaId } })
-    }
+    await linkAll('art_fursonas', 'fursona_id', artId, await characterIds(names))
   },
 
   async updateArt(artId, data) {
+    // Художника проверяем до записи: раньше неизвестный никнейм молча игнорировался
+    const artistId = data.artist_nickname && await findId('persons', 'nickname', data.artist_nickname)
+    if (data.artist_nickname && !artistId) throw new Error(`Художник «${data.artist_nickname}» не найден`)
+
     const patch = { title: data.title.trim(), is_nsfw: !!data.is_nsfw }
     if (data.created_date) patch.upload_date = data.created_date
     const art = await update('arts', artId, patch)
     if (!art) throw new Error('Арт не был обновлён')
 
-    const artistId = data.artist_nickname && await findId('persons', 'nickname', data.artist_nickname)
     if (artistId) {
       // Один PATCH вместо DELETE+POST: при сбое между ними арт оставался без художника
       const changed = await adminDb('art_collaborators', {
@@ -156,19 +186,15 @@ export const galleryApi = {
       }
     }
 
-    if (data.tags !== undefined) {
-      await remove('art_tags', { art_id: `eq.${artId}` })
-      await this.addArtTags(artId, data.tags || [])
-    }
-    if (data.characters !== undefined) {
-      await remove('art_fursonas', { art_id: `eq.${artId}` })
-      await this.addArtCharacters(artId, data.characters || [])
-    }
+    if (data.tags !== undefined) await replaceLinks('art_tags', 'tag_id', artId, await tagIds(data.tags || []))
+    if (data.characters !== undefined) await replaceLinks('art_fursonas', 'fursona_id', artId, await characterIds(data.characters || []))
     return art
   },
 
   async setArtsNsfw(ids, isNsfw) {
-    await adminDb('arts', { method: 'PATCH', query: { id: idList(ids) }, body: { is_nsfw: !!isNsfw } })
+    for (const part of chunks(ids)) {
+      await adminDb('arts', { method: 'PATCH', query: { id: idList(part) }, body: { is_nsfw: !!isNsfw } })
+    }
   },
 
   async addTagToArts(ids, tagName) {
@@ -184,7 +210,9 @@ export const galleryApi = {
 
   // Связи с тегами, персонажами и художником удаляются каскадом
   deleteArt: (id) => remove('arts', { id: `eq.${id}` }),
-  deleteArts: (ids) => remove('arts', { id: idList(ids) }),
+  async deleteArts(ids) {
+    for (const part of chunks(ids)) await remove('arts', { id: idList(part) })
+  },
 
   // ── Справочники ──
 

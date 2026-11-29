@@ -111,6 +111,7 @@
 
 <script>
 import ReferenceSFW from '@/assets/Ref/Reference.png';
+import { setScrollLock } from '@/utils/scrollLock.js'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 import StoryTeaser from '@/components/ui/StoryTeaser.vue'
 
@@ -141,17 +142,17 @@ export default {
   },
   beforeUnmount() {
     clearTimeout(this.copyTimeout);
-    document.body.style.overflow = '';
+    setScrollLock('reference', false);
     window.removeEventListener('keydown', this.handleKeyDown);
   },
   methods: {
     openLightbox() {
       this.showLightbox = true;
-      document.body.style.overflow = 'hidden';
+      setScrollLock('reference', true);
     },
     closeLightbox() {
       this.showLightbox = false;
-      document.body.style.overflow = '';
+      setScrollLock('reference', false);
     },
     handleKeyDown(e) {
       if (e.key === 'Escape' && this.showLightbox) {

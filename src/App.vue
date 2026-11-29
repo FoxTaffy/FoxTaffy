@@ -41,7 +41,7 @@
             <button class="dropdown-toggle nav-link" :class="{ 'active': isOtherPageActive }" @click="openDropdown">
               <i class="fas fa-ellipsis-h"></i>
               <span>Другое</span>
-              <i class="fas fa-chevron-down dropdown-arrow" :class="{ 'rotated': isDropdownOpen }"></i>
+              <span class="dropdown-arrow" :class="{ 'rotated': isDropdownOpen }"><i class="fas fa-chevron-down"></i></span>
             </button>
             
             <div class="dropdown-menu" @mouseenter="cancelCloseTimer" @mouseleave="startCloseTimer">
@@ -154,6 +154,7 @@
 </template>
 
 <script>
+import { setScrollLock } from '@/utils/scrollLock.js'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 import { mainSections, otherPages, navSocials } from '@/config/navigation'
 import CommandPalette from '@/components/ui/CommandPalette.vue'
@@ -224,11 +225,11 @@ export default {
     },
     toggleMobileMenu() {
       this.isMobileMenuOpen = !this.isMobileMenuOpen
-      document.body.style.overflow = this.isMobileMenuOpen ? 'hidden' : ''
+      setScrollLock('menu', this.isMobileMenuOpen)
     },
     closeMobileMenu() {
       this.isMobileMenuOpen = false
-      document.body.style.overflow = ''
+      setScrollLock('menu', false)
     },
     openDropdown() {
       if (this.closeTimer) {
@@ -491,6 +492,7 @@ export default {
 }
 
 .dropdown-arrow {
+  display: inline-flex;
   font-size: 0.8rem;
   margin-left: 0.3rem;
   transition: transform 0.3s ease;

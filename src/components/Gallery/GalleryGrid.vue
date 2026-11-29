@@ -3,13 +3,9 @@
     <GalleryCard
       v-for="(art, index) in arts"
       :key="art.id"
-      v-memo="[art.id, art.is_nsfw, showNsfw, isNsfwUnlocked(art.id)]"
       :art="art"
-      :show-nsfw="showNsfw"
-      :is-unlocked="isNsfwUnlocked(art.id)"
       :card-index="index"
       @open-lightbox="$emit('open-lightbox', $event)"
-      @unlock-nsfw="$emit('unlock-nsfw', $event)"
       @filter-artist="$emit('filter-artist', $event)"
       @filter-character="$emit('filter-character', $event)"
       @filter-tag="$emit('filter-tag', $event)"
@@ -21,18 +17,10 @@
 import GalleryCard from './GalleryCard.vue'
 
 defineProps({
-  arts: { type: Array, required: true },
-  showNsfw: { type: Boolean, default: false },
-  isNsfwUnlocked: { type: Function, required: true }
+  arts: { type: Array, required: true }
 })
 
-defineEmits([
-  'open-lightbox',
-  'unlock-nsfw',
-  'filter-artist',
-  'filter-character',
-  'filter-tag'
-])
+defineEmits(['open-lightbox', 'filter-artist', 'filter-character', 'filter-tag'])
 </script>
 
 <style scoped>
