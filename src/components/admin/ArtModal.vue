@@ -32,7 +32,7 @@ const emit = defineEmits(['close'])
 const catalog = useCatalog()
 const form = reactive(emptyArtForm())
 const busy = ref(false)
-const valid = computed(() => form.title.trim().length >= 1 && !!form.artist)
+const valid = computed(() => form.title.trim().length >= 1)
 
 watch(() => props.art, (art) => { if (art) Object.assign(form, emptyArtForm(), artToForm(art)) }, { immediate: true })
 

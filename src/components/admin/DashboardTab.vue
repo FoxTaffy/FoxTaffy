@@ -55,7 +55,7 @@
     <div class="mosaic is-featured">
       <button v-for="art in showcase" :key="art.id" type="button" class="tile" @click="$emit('open', 'gallery', 'all')">
         <img :src="art.thumbnail_url || art.image_url" :alt="art.title" loading="lazy">
-        <span class="tile-caption"><b>{{ art.title }}</b><small>{{ art.artist_name }}</small></span>
+        <span class="tile-caption"><b>{{ art.title }}</b><small>{{ art.artist_name || 'Без художника' }}</small></span>
       </button>
     </div>
   </section>

@@ -71,7 +71,7 @@ const urlLoaded = ref(null)
 
 const safeUrl = computed(() => (method.value === 'url' ? safeHttpUrl(form.imageUrl.trim()) : null))
 const valid = computed(() =>
-  form.title.trim().length >= 3 && !!form.artist && !!form.imageUrl && (method.value === 'file' || (safeUrl.value && urlLoaded.value !== false)))
+  form.title.trim().length >= 3 && !!form.imageUrl && (method.value === 'file' || (safeUrl.value && urlLoaded.value !== false)))
 const dirty = computed(() => !!(form.title || form.artist || form.imageUrl || form.tags.length ||
   form.characters.join() !== emptyArtForm().characters.join() || form.isNsfw))
 

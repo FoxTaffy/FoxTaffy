@@ -43,7 +43,7 @@ export const artToForm = (art) => {
   const date = art.upload_date ? new Date(art.upload_date).toISOString().slice(0, 10) : ''
   return {
     title: art.title,
-    artist: art.artist_name === 'Неизвестно' ? '' : art.artist_name,
+    artist: art.artist_name,
     imageUrl: art.image_url,
     thumbnailUrl: art.thumbnail_url,
     tags: [...art.tags],

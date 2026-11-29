@@ -50,11 +50,13 @@ export function useCatalogInsights(catalog) {
     const total = arts.value.length
     const untagged = arts.value.filter(art => !art.tags.length).length
     const noCharacters = arts.value.filter(art => !art.characters.length).length
+    const noArtist = arts.value.filter(art => !art.artist_name).length
     const unused = (kind) => lists[kind].filter(item => !item.count).length
     const dupes = Object.values(duplicates.value).reduce((sum, ids) => sum + ids.size, 0)
     const dupeKind = Object.keys(duplicates.value).find(kind => duplicates.value[kind].size) || 'artist'
 
     const issues = [
+      { key: 'no-artist', icon: 'fas fa-palette', text: ['арт без художника', 'арта без художника', 'артов без художника'], count: noArtist, tab: 'gallery', filter: 'no-artist' },
       { key: 'untagged', icon: 'fas fa-tags', text: ['арт без тегов', 'арта без тегов', 'артов без тегов'], count: untagged, tab: 'gallery', filter: 'untagged' },
       { key: 'no-characters', icon: 'fas fa-paw', text: ['арт без персонажей', 'арта без персонажей', 'артов без персонажей'], count: noCharacters, tab: 'gallery', filter: 'no-characters' },
       { key: 'idle-artists', icon: 'fas fa-palette', text: ['художник без артов', 'художника без артов', 'художников без артов'], count: unused('artist'), tab: 'artists', filter: 'unused' },

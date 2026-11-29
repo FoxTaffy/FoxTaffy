@@ -36,7 +36,7 @@
             <h3>{{ lightbox.title }}</h3>
 
             <div class="ft-lightbox-meta">
-              <div class="ft-lightbox-artist">
+              <div v-if="lightbox.art?.artist_name" class="ft-lightbox-artist">
                 <img
                   :src="lightbox.art?.artist_avatar || artistAvatar(lightbox.art?.artist_name)"
                   class="ft-lightbox-avatar"

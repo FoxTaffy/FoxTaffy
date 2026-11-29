@@ -7,7 +7,7 @@
       </label>
 
       <div class="form-field">
-        <span class="form-label is-required">Художник</span>
+        <span class="form-label">Художник</span>
         <EntityPicker
           v-model="form.artist"
           :items="lists.artist"

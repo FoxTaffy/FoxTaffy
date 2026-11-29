@@ -65,7 +65,7 @@
           <span v-if="art.is_nsfw" class="corner-tr status-pill is-danger">18+</span>
           <span class="tile-caption">
             <b>{{ art.title }}</b>
-            <small>{{ art.artist_name }} · {{ formatDate(art.upload_date) }}</small>
+            <small>{{ art.artist_name || 'Без художника' }} · {{ formatDate(art.upload_date) }}</small>
             <span v-if="!selecting" class="tile-actions" @click.stop>
               <button type="button" class="icon-btn icon-btn-sm" aria-label="Редактировать" @click="editing = art"><i class="fas fa-edit"></i></button>
               <a v-if="originalUrl(art)" :href="originalUrl(art)" class="icon-btn icon-btn-sm" target="_blank" rel="noopener noreferrer" aria-label="Открыть оригинал"><i class="fas fa-external-link-alt"></i></a>
@@ -134,10 +134,11 @@ const FILTERS = {
   all: () => true,
   sfw: art => !art.is_nsfw,
   nsfw: art => art.is_nsfw,
+  'no-artist': art => !art.artist_name,
   untagged: art => !art.tags.length,
   'no-characters': art => !art.characters.length
 }
-const FILTER_LABELS = { all: 'Все', sfw: 'SFW', nsfw: 'NSFW', untagged: 'Без тегов', 'no-characters': 'Без персонажей' }
+const FILTER_LABELS = { all: 'Все', sfw: 'SFW', nsfw: 'NSFW', 'no-artist': 'Без художника', untagged: 'Без тегов', 'no-characters': 'Без персонажей' }
 
 const catalog = useCatalog()
 const search = ref('')

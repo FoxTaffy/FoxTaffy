@@ -89,7 +89,7 @@
       <h3 class="ft-art-title">{{ art.title }}</h3>
 
       <!-- Художник -->
-      <div class="ft-artist-pill" @click.stop="$emit('filter-artist', art.artist_name)">
+      <div v-if="art.artist_name" class="ft-artist-pill" @click.stop="$emit('filter-artist', art.artist_name)">
         <img
           :src="art.artist_avatar || artistAvatar(art.artist_name)"
           :alt="art.artist_name"

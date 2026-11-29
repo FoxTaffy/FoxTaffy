@@ -32,7 +32,7 @@ const toArt = (art) => {
     is_nsfw: art.is_nsfw,
     created_date: art.upload_date,
     upload_date: art.upload_date,
-    artist_name: artist?.nickname || 'Неизвестно',
+    artist_name: artist?.nickname || '',
     artist_avatar: artist?.avatar_url,
     artist_is_friend: artist?.is_friend || false,
     characters,
@@ -102,7 +102,8 @@ const replaceLinks = async (table, column, artId, ids) => {
 export const galleryApi = {
   async getFurryArts({ search = '', tags = [], artists = [], characters = [], showNsfw = false, sort = 'newest', limit = 24, offset = 0 } = {}) {
     const params = {
-      select: 'id,title,image_url,thumbnail_url,is_nsfw,upload_date,art_collaborators!inner(persons!inner(nickname,avatar_url,is_friend)),art_tags(tags(name)),art_fursonas(fursonas(name,avatar_url))',
+      // !inner только при отборе по художнику: иначе арты без художника пропадали бы из галереи
+      select: `id,title,image_url,thumbnail_url,is_nsfw,upload_date,art_collaborators${artists.length ? '!inner' : ''}(persons${artists.length ? '!inner' : ''}(nickname,avatar_url,is_friend)),art_tags(tags(name)),art_fursonas(fursonas(name,avatar_url))`,
       'art_collaborators.role': 'eq.main_artist',
       is_nsfw: showNsfw ? undefined : 'is.false',
       order: ART_SORT[sort] || ART_SORT.newest,
@@ -117,7 +118,7 @@ export const galleryApi = {
     const arts = (await select('arts', params)).map(toArt)
     if (!local) return arts
     const found = filterArts(arts, { search, tags, characters })
-    if (sort === 'artist') found.sort((a, b) => a.artist_name.localeCompare(b.artist_name, 'ru'))
+    if (sort === 'artist') found.sort((a, b) => !a.artist_name - !b.artist_name || a.artist_name.localeCompare(b.artist_name, 'ru'))
     return limit ? found.slice(offset, offset + limit) : found.slice(offset)
   },
 
@@ -138,7 +139,7 @@ export const galleryApi = {
   // ── Арты ──
 
   async addFurryArt(data) {
-    const artistId = await findOrCreate('persons', 'nickname', data.artist_nickname)
+    const artistId = data.artist_nickname && await findOrCreate('persons', 'nickname', data.artist_nickname)
     const art = await insert('arts', {
       title: data.title,
       image_url: data.image_url,
@@ -146,10 +147,11 @@ export const galleryApi = {
       is_nsfw: !!data.is_nsfw
     })
     if (!art) throw new Error('Не удалось создать арт')
+    if (!artistId) return art
     try {
       await adminDb('art_collaborators', { method: 'POST', body: { art_id: art.id, person_id: artistId, role: 'main_artist' } })
     } catch (error) {
-      // Арт без художника не виден в галерее: убираем недосозданную запись
+      // Художника выбрали, но связь не записалась: убираем недосозданную запись
       await remove('arts', { id: `eq.${art.id}` }).catch(() => {})
       throw error
     }
@@ -174,7 +176,10 @@ export const galleryApi = {
     const art = await update('arts', artId, patch)
     if (!art) throw new Error('Арт не был обновлён')
 
-    if (artistId) {
+    // Пустая строка — художника убрали; undefined — не трогаем
+    if (data.artist_nickname === '') {
+      await remove('art_collaborators', { art_id: `eq.${artId}`, role: 'eq.main_artist' })
+    } else if (artistId) {
       // Один PATCH вместо DELETE+POST: при сбое между ними арт оставался без художника
       const changed = await adminDb('art_collaborators', {
         method: 'PATCH',
