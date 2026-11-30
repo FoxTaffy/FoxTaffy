@@ -213,6 +213,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'v
 import StoryLightbox from '@/components/ui/StoryLightbox.vue'
 import { character, palette, steps, FALLBACK_ARTS } from '@/data/taffy'
 import { pluralize } from '@/utils/format'
+import { soloArts } from '@/utils/soloArts'
 import { furryApi } from '@/api'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 
@@ -231,7 +232,7 @@ const skelRatios = ['3/4', '1/1', '4/5', '3/4', '1/1', '4/3', '4/5', '1/1']
 async function loadArts() {
   try {
     const all = await furryApi.getFurryArts({ showNsfw: false, limit: 500, sort: 'newest' })
-    const found = all.filter(art => (art.characters || []).some(c => c.name && c.name.toLowerCase().includes('taffy')))
+    const found = soloArts(all)
     arts.value = found.length ? found : FALLBACK_ARTS
   } catch (e) {
     console.error('Не удалось загрузить арты Taffy:', e)
