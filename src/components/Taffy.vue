@@ -183,7 +183,7 @@
     </section>
 
     <!-- ===================== GALLERY ===================== -->
-    <section id="gallery" class="section gallery">
+    <section id="gallery" ref="galleryRef" class="section gallery">
       <div class="wrap">
         <div class="gallery-head">
           <div>
@@ -196,30 +196,33 @@
           </router-link>
         </div>
 
-        <div v-if="loading" class="masonry" aria-busy="true">
-          <div v-for="n in 8" :key="n" class="tile skeleton" :style="{ aspectRatio: skelRatios[n % skelRatios.length] }"></div>
+        <div v-if="loading || arts.length" class="masonry" :aria-busy="loading || placed.length < arts.length">
+          <div v-for="(col, c) in columns" :key="c" class="masonry-col">
+            <template v-for="t in col" :key="t.key">
+              <button
+                v-if="t.art"
+                class="tile arrive"
+                :style="{ aspectRatio: t.ratio }"
+                @click="openLightbox(artSlides, t.index)"
+              >
+                <img :src="t.art.thumbnail_url || t.art.image_url" :alt="t.art.title" />
+                <span class="tile-info">
+                  <strong>{{ t.art.title }}</strong>
+                  <em v-if="t.art.artist_name">{{ t.art.artist_name }}</em>
+                </span>
+              </button>
+              <div v-else class="tile skeleton" :style="{ aspectRatio: t.ratio }" aria-hidden="true">
+                <font-awesome-icon :icon="['fas', 'paw']" />
+              </div>
+            </template>
+          </div>
         </div>
-
-        <div v-else-if="arts.length" class="masonry">
-          <button
-            v-for="(a, i) in arts"
-            :key="a.id"
-            class="tile reveal"
-            :style="{ '--d': `${(i % 4) * 60}ms` }"
-            @click="openLightbox(artSlides, i)"
-          >
-            <img :src="a.thumbnail_url || a.image_url" :alt="a.title" loading="lazy" />
-            <span class="tile-info">
-              <strong>{{ a.title }}</strong>
-              <em v-if="a.artist_name">{{ a.artist_name }}</em>
-            </span>
-          </button>
-        </div>
-
         <div v-else class="gallery-empty">
           <font-awesome-icon :icon="['fas', 'folder-open']" />
           <p>Пока нет артов с персонажем Taffy</p>
         </div>
+
+        <div ref="sentinel" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -248,7 +251,76 @@ const yearsActive = computed(() => new Date().getFullYear() - character.createdY
 // ============================================
 const arts = ref([])
 const loading = ref(true)
-const skelRatios = ['3/4', '1/1', '4/5', '3/4', '1/1', '4/3', '4/5', '1/1']
+
+// Арты грузятся порциями и появляются по одному, уже с известными пропорциями:
+// плитка не меняет размер и колонку, страница не прыгает
+const BATCH = 12
+const SKELETON_RATIOS = [3 / 4, 1, 4 / 5, 3 / 4, 1, 4 / 3, 4 / 5, 1]
+const placed = ref([])
+const pending = ref(8)
+const sentinel = ref(null)
+const galleryRef = ref(null)
+const narrow = window.matchMedia('(max-width: 960px)')
+const columnCount = ref(narrow.matches ? 2 : 4)
+const onNarrow = e => (columnCount.value = e.matches ? 2 : 4)
+let fetching = false
+let alive = true
+let moreObs
+
+// каждая следующая плитка встаёт в самую короткую колонку
+const columns = computed(() => {
+  const cols = Array.from({ length: columnCount.value }, () => ({ height: 0, items: [] }))
+  const put = item => {
+    const col = cols.reduce((a, b) => (b.height < a.height ? b : a))
+    col.items.push(item)
+    col.height += 1 / item.ratio
+  }
+  placed.value.forEach(put)
+  for (let n = 0; n < pending.value; n++) {
+    put({ key: `skeleton-${n}`, ratio: SKELETON_RATIOS[n % SKELETON_RATIOS.length] })
+  }
+  return cols.map(c => c.items)
+})
+
+// пропорции картинки; зависшая или битая не должна держать очередь
+const measure = src =>
+  new Promise(resolve => {
+    const img = new Image()
+    const done = () => {
+      clearTimeout(timer)
+      resolve(img.naturalWidth ? img.naturalWidth / img.naturalHeight : 1)
+    }
+    const timer = setTimeout(done, 15000)
+    img.onload = () => img.decode().then(done, done)
+    img.onerror = done
+    img.src = src
+  })
+
+// первая порция — как только показался раздел, следующие — у конца сетки
+const nearEnd = () => {
+  const el = placed.value.length ? sentinel.value : galleryRef.value
+  return !!el && el.getBoundingClientRect().top < window.innerHeight + 1200
+}
+
+async function showMore() {
+  if (fetching || loading.value) return
+  fetching = true
+  while (alive && placed.value.length < arts.value.length && nearEnd()) {
+    const start = placed.value.length
+    const batch = arts.value.slice(start, start + BATCH)
+    pending.value = batch.length
+    const ratios = batch.map(a => measure(a.thumbnail_url || a.image_url))
+    for (const [n, art] of batch.entries()) {
+      const ratio = await ratios[n]
+      if (!alive) return
+      placed.value.push({ key: art.id, art, index: start + n, ratio })
+      pending.value--
+      if (!reduceMotion) await new Promise(r => setTimeout(r, 35))
+    }
+    await nextTick()
+  }
+  fetching = false
+}
 
 async function loadArts() {
   try {
@@ -260,8 +332,10 @@ async function loadArts() {
     arts.value = FALLBACK_ARTS
   } finally {
     loading.value = false
+    pending.value = Math.min(BATCH, arts.value.length)
     await nextTick()
     observeReveals()
+    showMore()
   }
 }
 
@@ -389,11 +463,20 @@ onMounted(() => {
 
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
+  narrow.addEventListener('change', onNarrow)
+  moreObs = new IntersectionObserver(entries => entries.some(en => en.isIntersecting) && showMore(), {
+    rootMargin: '0px 0px 1200px 0px'
+  })
+  moreObs.observe(galleryRef.value)
+  moreObs.observe(sentinel.value)
   loadArts()
 })
 
 onBeforeUnmount(() => {
+  alive = false
   revealObs?.disconnect()
+  moreObs?.disconnect()
+  narrow.removeEventListener('change', onNarrow)
   clearTimeout(copyTimer)
   window.removeEventListener('scroll', onScroll)
 })
@@ -1145,14 +1228,18 @@ onBeforeUnmount(() => {
   margin-bottom: 0.5rem;
 }
 .masonry {
-  column-count: 4;
-  column-gap: 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.masonry-col {
+  flex: 1;
+  min-width: 0;
 }
 /* aspect-ratio и absolute у img приходят из .tile в Base.css (квадраты админки) */
 .tile {
   position: relative;
   display: block;
-  aspect-ratio: auto;
   width: 100%;
   margin: 0 0 1rem;
   padding: 0;
@@ -1167,10 +1254,10 @@ onBeforeUnmount(() => {
   text-align: left;
 }
 .tile img {
-  position: static;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   transition: transform 0.8s var(--ease-out);
 }
 .tile:hover img {
@@ -1209,11 +1296,33 @@ onBeforeUnmount(() => {
   font-style: normal;
   color: var(--c-orange);
 }
+/* появление: арт всплывает из размытия, по нему пробегает блик */
+.arrive {
+  animation: arrive 0.8s var(--ease-out) backwards;
+}
+.arrive::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: glint 0.9s ease-out 0.25s;
+  pointer-events: none;
+}
 .skeleton {
+  display: grid;
+  place-items: center;
+  cursor: default;
+  font-size: 2rem;
+  color: rgb(var(--accent-orange-rgb) / 0.45);
   border: 0;
-  background: linear-gradient(100deg, var(--card-bg) 30%, var(--card-hover) 50%, var(--card-bg) 70%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  background: linear-gradient(100deg, #1c1a18 30%, #2b231c 45%, #1f2a22 55%, #1c1a18 70%);
+  background-size: 250% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.skeleton svg {
+  animation: paw 1.6s ease-in-out infinite;
 }
 .gallery-empty {
   padding: 4rem 1rem;
@@ -1240,8 +1349,29 @@ onBeforeUnmount(() => {
   }
 }
 @keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
   to {
-    background-position: -200% 0;
+    background-position: -150% 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+    filter: blur(12px);
+  }
+}
+@keyframes glint {
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes paw {
+  50% {
+    transform: scale(1.18) rotate(-8deg);
+    opacity: 0.5;
   }
 }
 
@@ -1284,9 +1414,6 @@ onBeforeUnmount(() => {
   .chapter-body {
     justify-self: center;
   }
-  .masonry {
-    column-count: 2;
-  }
 }
 @media (max-width: 560px) {
   .wrap {
@@ -1321,7 +1448,7 @@ onBeforeUnmount(() => {
     border-radius: 14px;
   }
   .masonry {
-    column-gap: 0.7rem;
+    gap: 0.7rem;
   }
   .tile {
     margin-bottom: 0.7rem;
