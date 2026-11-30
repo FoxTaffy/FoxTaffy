@@ -116,28 +116,24 @@ export const felly = {
       id: 'felly-1',
       src: storageUrl('gallery', 'avatars/Felly.jpg'),
       title: 'Основной дизайн',
-      author: 'Fox Taffy & Felix',
       caption: 'Первый официальный арт нашего персонажа Фелли'
     },
     {
       id: 'felly-2',
       src: storageUrl('gallery', 'avatars/Felly1.jpg'),
       title: 'Игривая версия',
-      author: 'Fox Taffy',
       caption: 'Фелли в игривом настроении, показывает свой характер'
     },
     {
       id: 'felly-3',
       src: storageUrl('gallery', 'avatars/Felly3.jpg'),
       title: 'Милый стиль',
-      author: 'Felix',
       caption: 'Более мягкая и милая интерпретация персонажа'
     },
     {
       id: 'felly-4',
       src: media('felly-reference.png'),
       title: 'Референс-лист',
-      author: 'Fox Taffy & Felix',
       caption: 'Полный референс персонажа со всеми деталями и цветовой схемой'
     }
   ],
@@ -177,7 +173,7 @@ export const facts = [
   { icon: 'fas fa-gamepad', title: 'Геймеры навсегда', description: 'Обожаем играть вместе в кооперативные игры. Наши любимые — Minecraft и CS2. Познакомились именно через CS:GO!' },
   { icon: 'fas fa-film', title: 'Киномарафоны', description: 'Люблю показывать смешные видео TikTok с Феликсом. Так же у нас есть традиция - смотреть фильмы по выходным с попкорном.' },
   { icon: 'fas fa-utensils', title: 'Кулинарные эксперименты', description: 'Каждые выходные мы готовим что-то новое. Felix отвечает за основные блюда, я — за десерты. Наша специальность — домашняя пицца!' },
-  { icon: 'fas fa-paw', title: 'Фурри-культура', description: 'Наши фурсьюты скоро будут часто попадаться на конвертах вместе.' },
+  { icon: 'fas fa-paw', title: 'Фурри-культура', description: 'Наши фурсьюты уже не раз бывали на конвентах вместе.' },
   { icon: 'fas fa-music', title: 'Общие плейлисты', description: 'У нас общий плейлист из 500+ песен. Мы оба любим поп и инди-рок.' },
   { icon: 'fas fa-map-marked-alt', title: 'Путешественники', description: 'За время отношений мы посетили вместе 6 городов и планируем поездку в США. Каждое путешествие — новые воспоминания.' },
   { icon: 'fas fa-calendar', title: 'Особые даты', description: 'Наша первая личная встреча была в августе 2022 года. С тех пор каждые полгода мы отмечаем маленькие годовщины.' },

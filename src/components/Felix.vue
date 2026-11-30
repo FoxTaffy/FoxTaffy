@@ -198,7 +198,6 @@
               <figcaption>
                 <strong>{{ currentFelly.title }}</strong>
                 <span>{{ currentFelly.caption }}</span>
-                <small>Автор: {{ currentFelly.author }}</small>
               </figcaption>
             </figure>
 
@@ -439,7 +438,7 @@ const lightbox = ref(null)
 const openLightbox = (list, index) => lightbox.value.open(list, index)
 
 const journeySlides = journeys.map(j => ({ src: j.image, title: j.title, sub: j.date }))
-const fellySlides = fellyArtworks.map(a => ({ src: a.src, title: a.title, sub: `Автор: ${a.author}` }))
+const fellySlides = fellyArtworks.map(a => ({ src: a.src, title: a.title, sub: a.caption }))
 const gallerySlides = computed(() =>
   galleryPhotos.value.map(p => ({ src: p.full || p.src, title: p.title, sub: p.caption !== p.title ? p.caption : '' }))
 )
@@ -1337,9 +1336,6 @@ onBeforeUnmount(() => {
 }
 .felli-portrait figcaption span {
   color: rgb(var(--white-rgb) / 0.75);
-}
-.felli-portrait figcaption small {
-  color: var(--c-green);
 }
 .name-formula {
   display: flex;
