@@ -58,7 +58,8 @@
 
       <div v-if="stripArts.length" class="strip" aria-hidden="true">
         <div class="strip-track">
-          <img v-for="(a, i) in [...stripArts, ...stripArts]" :key="i" :src="a.thumbnail_url || a.image_url" alt="" />
+          <!-- две одинаковые половины: сдвиг на -50% совпадает с началом, шва не видно -->
+          <img v-for="(a, i) in stripLoop" :key="i" :src="a.thumbnail_url || a.image_url" alt="" />
         </div>
       </div>
     </header>
@@ -139,7 +140,7 @@
           :key="s.year"
           :id="`step-${i}`"
           class="chapter"
-          :class="{ flip: i % 2 === 1, future: s.future, active: activeStep === i }"
+          :class="{ flip: i % 2 === 1, active: activeStep === i }"
           :style="{ '--tone': TONES[i % TONES.length] }"
           :ref="el => (chapterEls[i] = el)"
         >
@@ -158,14 +159,14 @@
             </button>
             <div v-else class="media-frame media-empty">
               <strong class="empty-year" aria-hidden="true">{{ s.year }}</strong>
-              <font-awesome-icon :icon="['fas', s.future ? 'rocket' : 'paint-brush']" class="empty-ico" />
-              <span>{{ s.future ? 'Скоро' : 'Референс скоро появится' }}</span>
+              <font-awesome-icon :icon="['fas', 'paint-brush']" class="empty-ico" />
+              <span>Референс скоро появится</span>
             </div>
-            <figcaption class="media-badge">v{{ i + 1 }}.0</figcaption>
+            <figcaption class="media-badge">{{ badge(s, i) }}</figcaption>
           </figure>
 
           <div class="chapter-body reveal" style="--d: 120ms">
-            <p class="chapter-kicker">{{ s.year }} · {{ s.future ? 'Впереди' : `Глава ${i + 1}` }}</p>
+            <p class="chapter-kicker">{{ s.year }} · Глава {{ i + 1 }}</p>
             <h3 class="chapter-title">{{ s.version }}</h3>
 
             <ul class="changes">
@@ -237,7 +238,9 @@ import avatarImage from '@/assets/Image/Avatar.jpg'
 
 const lastYear = Number(steps[steps.length - 1].year)
 const broken = reactive({})
-const drawnCount = computed(() => steps.filter(s => !s.future).length)
+// фурсьют — воплощение финального дизайна, а не новая его версия
+const drawnCount = computed(() => steps.filter(s => !s.suit).length)
+const badge = (s, i) => (s.suit ? 'Фурсьют' : `v${i + 1}.0${s.final ? ' · финал' : ''}`)
 const yearsActive = computed(() => new Date().getFullYear() - character.createdYear)
 
 // ============================================
@@ -265,6 +268,14 @@ async function loadArts() {
 // Арты для коллажа и бегущей ленты в первом экране
 const heroArts = computed(() => arts.value.slice(0, 2))
 const stripArts = computed(() => arts.value.slice(2, 16))
+// Половина ленты должна быть шире любого экрана, иначе справа появляется пустота
+const STRIP_HALF = 32
+const stripLoop = computed(() => {
+  const list = stripArts.value
+  if (!list.length) return []
+  const half = Array.from({ length: Math.ceil(STRIP_HALF / list.length) }, () => list).flat()
+  return [...half, ...half]
+})
 // Цвет главы — из палитры персонажа
 const TONES = ['#9be04a', '#3ddc97', '#9fc4e8', '#ffb457', '#f2a03d', '#ff7b25', '#3ddc97']
 
@@ -700,16 +711,19 @@ onBeforeUnmount(() => {
 .strip {
   width: 100%;
   overflow: hidden;
-  transform: rotate(-1.5deg) scale(1.03);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  flex: none;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 .strip-track {
   display: flex;
   width: max-content;
-  animation: marquee 70s linear infinite;
+  animation: marquee 180s linear infinite;
+  will-change: transform;
 }
 .strip-track img {
+  display: block;
   flex: 0 0 auto;
+  max-width: none;
   width: 128px;
   height: 128px;
   margin-right: 0.8rem;

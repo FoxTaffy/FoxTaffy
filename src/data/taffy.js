@@ -1,4 +1,6 @@
 import { storageUrl } from '@/utils/storage'
+import finalReference from '@/assets/Ref/Reference.png'
+import fursuitPhoto from '@/assets/fursuit/fursuit2.jpg'
 
 const MAIN_BUCKET_URL = storageUrl('main', 'Taffy/')
 
@@ -48,7 +50,7 @@ export const steps = [
   {
     year: '2021',
     version: 'Упрощение палитры',
-    artwork: null,
+    artwork: `${MAIN_BUCKET_URL}1000018849.jpg`,
     changes: [
       'Упрощена цветовая палитра',
       'Улучшена читаемость персонажа',
@@ -86,29 +88,29 @@ export const steps = [
   {
     year: '2024',
     version: 'Современная версия',
-    artwork: null,
+    artwork: finalReference,
+    final: true,
     changes: [
       'Финальные штрихи в дизайне',
       'Альтернативные образы и аутфиты',
       'Мерч и стикеры',
       'Полировка всех деталей',
-      'Reference sheet'
+      'Закреплённый референс персонажа'
     ],
-    notes: 'Текущая версия, которая теперь представляет меня в сообществе. Taffy стал символом моего творческого пути.'
+    notes: 'Это окончательный референс Тэффи: он закреплён и больше не редактируется. Финиш. Taffy стал символом моего творческого пути.'
   },
   {
     year: '2025',
-    version: 'Планы на будущее',
-    artwork: null,
-    future: true,
+    version: 'Появился фурсьют',
+    artwork: fursuitPhoto,
+    suit: true,
     changes: [
-      'Работа над 3D-моделью',
-      'Анимированные эмоции',
-      'VRChat-аватар',
-      'Планирование фурсьюта',
-      'Расширение вселенной персонажа'
+      'Создан в марте 2025',
+      'Тип — партиал',
+      'Пошит мастерской FireFly',
+      'Сделан по референсу персонажа'
     ],
-    notes: 'Taffy продолжает развиваться! Впереди много интересных проектов и новых воплощений.'
+    notes: 'Тэффи вышел в реальный мир: теперь это не только рисунки, но и мой фурсьют.'
   }
 ]
 
