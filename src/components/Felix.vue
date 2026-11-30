@@ -252,29 +252,7 @@
             </router-link>
           </div>
 
-          <div v-if="isGalleryLoading" class="masonry" aria-busy="true">
-            <div
-              v-for="n in 8"
-              :key="n"
-              class="tile skeleton"
-              :style="{ aspectRatio: skelRatios[n % skelRatios.length] }"
-            ></div>
-          </div>
-
-          <div v-else class="masonry">
-            <button
-              v-for="(p, i) in galleryPhotos"
-              :key="i"
-              class="tile reveal"
-              :style="{ '--d': `${(i % 4) * 60}ms` }"
-              @click="openLightbox(gallerySlides, i)"
-            >
-              <img :src="p.src" :alt="p.title" loading="lazy" />
-              <span class="tile-info">
-                <strong>{{ p.title }}</strong>
-              </span>
-            </button>
-          </div>
+          <ArtMasonry :items="galleryTiles" :loading="isGalleryLoading" @open="i => openLightbox(gallerySlides, i)" />
 
           <p v-if="galleryError && !isGalleryLoading" class="gallery-note">
             <font-awesome-icon :icon="['fas', 'info-circle']" />
@@ -343,6 +321,7 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useHead } from '@vueuse/head'
 import { elapsedYearsMonths, pluralize } from '@/utils/format'
 import StoryLightbox from '@/components/ui/StoryLightbox.vue'
+import ArtMasonry from '@/components/ui/ArtMasonry.vue'
 import FelixImage from '@/assets/Felix/Felix.jpg'
 import { furryApi } from '@/api'
 import { navItems as navigationItems, journeys, felly, facts as factsData, letter as letterParagraphs, moments, momentQuote, HERO_IMAGE, MET_DATE, fallbackArts, seo } from '@/data/felix'
@@ -417,7 +396,7 @@ const currentFelly = computed(() => fellyArtworks[currentFellyIndex.value])
 const galleryPhotos = ref([])
 const isGalleryLoading = ref(true)
 const galleryError = ref(null)
-const skelRatios = ['3/4', '1/1', '4/5', '4/3', '1/1', '3/4']
+const galleryTiles = computed(() => galleryPhotos.value.map(p => ({ src: p.src, title: p.title })))
 
 async function loadFelixGallery() {
   try {
@@ -1458,58 +1437,6 @@ onBeforeUnmount(() => {
 .gallery-head .section-title {
   margin: 0;
 }
-.masonry {
-  column-count: 4;
-  column-gap: 1rem;
-}
-/* aspect-ratio и absolute у img приходят из .tile в Base.css (квадраты админки) */
-.tile {
-  position: relative;
-  display: block;
-  aspect-ratio: auto;
-  width: 100%;
-  margin: 0 0 1rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  break-inside: avoid;
-  background: var(--card-bg);
-  cursor: zoom-in;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.tile img {
-  position: static;
-  display: block;
-  width: 100%;
-  height: auto;
-  transition: transform 0.8s var(--ease-out);
-}
-.tile:hover img {
-  transform: scale(1.06);
-}
-.tile-info {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: 2.5rem 1rem 0.9rem;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.84), transparent);
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.3s, transform 0.3s var(--ease-out);
-}
-.tile:hover .tile-info,
-.tile:focus-visible .tile-info {
-  opacity: 1;
-  transform: none;
-}
-.skeleton {
-  min-height: 0;
-  background: linear-gradient(100deg, var(--card-bg) 30%, var(--card-hover) 50%, var(--card-bg) 70%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
 .gallery-note {
   margin: 1rem 0 0;
   text-align: center;
@@ -1695,11 +1622,6 @@ onBeforeUnmount(() => {
     transform: translateX(-50%);
   }
 }
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
 @keyframes beat {
   0%,
   30%,
@@ -1743,9 +1665,6 @@ onBeforeUnmount(() => {
   .hero-cta {
     justify-content: center;
   }
-  .masonry {
-    column-count: 2;
-  }
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1780,12 +1699,6 @@ onBeforeUnmount(() => {
   .hero-cta .btn {
     width: 100%;
     justify-content: center;
-  }
-  .masonry {
-    column-gap: 0.7rem;
-  }
-  .tile {
-    margin-bottom: 0.7rem;
   }
   .bento {
     grid-template-columns: minmax(0, 1fr);
