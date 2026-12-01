@@ -79,11 +79,6 @@ button, .btn, .tab-item, .social-btn, .thumb { touch-action: manipulation; }
 
   .bio-short { padding-inline: 0.5rem; font-size: 1rem; }
 
-  /* Bloomly: плитки преимуществ по две в ряд */
-  .bloomly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.25rem; }
-  .bloomly-feature { padding: 0.9rem; }
-  .bloomly-feature h4 { font-size: 0.98rem; }
-  .bloomly-feature p { font-size: 0.85rem; }
 
   /* Фурсьют: два параметра в ряд, цена — на всю ширину */
   .fursuit-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
