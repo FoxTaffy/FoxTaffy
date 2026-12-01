@@ -25,15 +25,6 @@
       <div class="ft-hover-overlay">
         <div class="ft-hover-actions">
           <button
-            class="ft-action-btn ft-action-like"
-            title="Нравится"
-            @click.stop="handleLike"
-            :class="{ liked: isLiked }"
-          >
-            <!-- key: FontAwesome подменяет <i> на svg, поэтому узел нужно пересоздавать -->
-            <span :key="String(isLiked)"><i :class="isLiked ? 'fas fa-heart' : 'far fa-heart'"></i></span>
-          </button>
-          <button
             class="ft-action-btn ft-action-view"
             title="Открыть оригинал"
             @click.stop="openOriginal"
@@ -177,7 +168,6 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 
 // Локальное состояние UI
-const isLiked = ref(false)
 const showTagsTooltip = ref(false)
 
 // Превью; если оно не открылось — оригинал
@@ -197,11 +187,6 @@ const qualityBadge = computed(() => {
   if (props.art.image_url && props.art.thumbnail_url && props.art.image_url !== props.art.thumbnail_url) return 'HD'
   return null
 })
-
-// Лайк (локальный, без сохранения на сервер)
-const handleLike = () => {
-  isLiked.value = !isLiked.value
-}
 
 // Открыть оригинал в новой вкладке
 const openOriginal = () => {
@@ -391,16 +376,6 @@ const formatDate = (dateString) => {
     background 0.2s ease,
     box-shadow 0.2s ease,
     border-color 0.2s ease;
-}
-
-/* Лайк */
-.ft-action-like:hover,
-.ft-action-like.liked {
-  background: rgba(255, 69, 80, 0.85);
-  border-color: rgba(255, 69, 80, 0.7);
-  box-shadow: 0 0 16px rgba(255, 69, 80, 0.6);
-  transform: scale(1.15);
-  color: #fff;
 }
 
 /* Просмотр */

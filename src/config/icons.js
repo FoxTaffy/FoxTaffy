@@ -155,7 +155,6 @@ import {
   faSpotify,
 } from '@fortawesome/free-brands-svg-icons'
 import {
-  faHeart as faRegHeart,
   faStar as faRegStar,
 } from '@fortawesome/free-regular-svg-icons'
 
@@ -310,6 +309,5 @@ export const icons = [
   faVk,
   faXTwitter,
   faSpotify,
-  faRegHeart,
   faRegStar,
 ]
