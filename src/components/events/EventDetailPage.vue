@@ -1,5 +1,5 @@
 <template>
-  <div class="showcase">
+  <div ref="root" class="story-page show event-page" :class="{ 'is-ready': ready }">
     <div v-if="loading" class="state-box" aria-busy="true">
       <i class="fas fa-spinner"></i>
       <p>Загружаем мероприятие…</p>
@@ -13,112 +13,114 @@
     </div>
 
     <template v-else-if="event">
-      <header class="stage">
-        <div v-if="banner" class="poster">
-          <img :src="banner" alt="">
-          <img :src="banner" :alt="event.name">
-        </div>
-        <div v-else class="poster-empty"></div>
-        <router-link to="/events" class="btn btn-sm">← Все мероприятия</router-link>
-        <div class="stage-caption">
-          <h1>{{ event.name }}</h1>
-          <p v-if="event.subtitle">{{ event.subtitle }}</p>
-          <p>
-            <span>{{ dates }}</span>
-            <span v-if="event.location || event.city">{{ event.location || event.city }}</span>
-            <span v-if="event.attendees_count">{{ event.attendees_count }}+ участников</span>
-          </p>
-        </div>
-      </header>
+      <PageHero
+        :key="event.id"
+        :word="String(eventYear(event) || 'EVENT')"
+        :eyebrow="[typeName, dates].filter(Boolean).join(' · ')"
+        :title="event.name"
+        :lead="event.subtitle || event.location || event.city || ''"
+        :stats="heroStats"
+        :strip="stripImages"
+      >
+        <template #back>
+          <router-link to="/events" class="back reveal">← Все мероприятия</router-link>
+        </template>
 
-      <div class="deck is-content-first">
-        <aside class="deck-side">
-          <div v-if="upcoming" class="hero-card is-ok">
-            <h2>{{ countdown }}</h2>
-            <p>{{ statusLabels.join(' · ') || 'до начала' }}</p>
-            <div class="btn-actions">
-              <button type="button" class="btn" @click="addToCalendar">В календарь</button>
-              <a v-if="officialSite" class="btn" :href="officialSite" target="_blank" rel="noopener noreferrer">Сайт</a>
+        <button v-if="upcoming" type="button" class="btn btn-primary" @click="addToCalendar">В календарь</button>
+        <a v-else-if="photos.length" href="#photos" class="btn btn-primary" @click.prevent="scrollToId('photos')">
+          Смотреть фото <font-awesome-icon :icon="['fas', 'chevron-down']" />
+        </a>
+        <a v-if="officialSite" class="btn btn-ghost" :href="officialSite" target="_blank" rel="noopener noreferrer">{{ siteDomain }}</a>
+        <a v-for="link in safeLinks" :key="link.id" class="btn btn-ghost" :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.title }}</a>
+
+        <template #media>
+          <div class="frame">
+            <div class="frame-art">
+              <div v-if="banner" class="poster">
+                <img :src="banner" alt="">
+                <img :src="banner" :alt="event.name">
+              </div>
+              <div v-else class="poster-empty">{{ event.name }}</div>
+            </div>
+            <span v-if="upcoming" class="frame-tag">{{ countdown }}</span>
+            <span v-else-if="statusLabels.length" class="frame-tag">{{ statusLabels.join(' · ') }}</span>
+          </div>
+        </template>
+      </PageHero>
+
+      <section v-if="reviewText || visibleRatings.length || pros.length || cons.length || reviewHidden" class="section">
+        <div class="wrap">
+          <p class="eyebrow reveal">Впечатления</p>
+          <h2 class="section-title reveal">Как это <span class="grad-text">было</span></h2>
+
+          <p v-if="reviewHidden" class="panel reveal">Обзор готовится: впечатления появятся позже.</p>
+          <blockquote v-if="reviewText" class="quote reveal">{{ reviewText }}</blockquote>
+
+          <div v-if="visibleRatings.length" class="scores">
+            <div v-for="(item, i) in visibleRatings" :key="item.key" class="reveal" :style="{ '--d': `${i * 60}ms` }">
+              <div class="score-card panel">
+                <strong class="grad-text">{{ item.value }}</strong>
+                <span>{{ item.label }}</span>
+                <progress class="meter" :value="item.value" max="5" :aria-label="item.label"></progress>
+              </div>
             </div>
           </div>
-          <div v-else-if="rating" class="hero-card">
-            <b>{{ rating.toFixed(1) }}</b>
-            <p>из 5 — моя оценка</p>
-            <p v-if="statusLabels.length">{{ statusLabels.join(' · ') }}</p>
-          </div>
-          <div v-else class="hero-card">
-            <h2>{{ reviewHidden ? 'Обзор готовится' : 'Прошло' }}</h2>
-            <p>{{ statusLabels.join(' · ') || 'Впечатления и фото появятся позже.' }}</p>
-          </div>
 
-          <div v-if="visibleRatings.length" class="card score-list">
-            <div v-for="rating in visibleRatings" :key="rating.key" class="score">
-              <span>{{ rating.label }}</span>
-              <progress class="meter" :value="rating.value" max="5"></progress>
-              <b>{{ rating.value }}</b>
-            </div>
-          </div>
-
-          <div class="card stack">
-            <dl class="facts">
-              <template v-if="event.city"><dt>Город</dt><dd>{{ event.city }}</dd></template>
-              <template v-if="typeName"><dt>Тип</dt><dd>{{ typeName }}</dd></template>
-              <template v-if="event.attendees_count"><dt>Участников</dt><dd>{{ event.attendees_count }}</dd></template>
-              <template v-if="event.expected_visitors"><dt>Ожидалось</dt><dd>{{ event.expected_visitors }}</dd></template>
-              <template v-if="roleLabels.length"><dt>Моя роль</dt><dd>{{ roleLabels.join(', ') }}</dd></template>
-            </dl>
-            <div v-if="eventFeatures.length" class="tag-row">
-              <span v-for="feature in eventFeatures" :key="feature" class="tag">{{ feature }}</span>
-            </div>
-            <div v-if="officialSite || safeLinks.length" class="btn-actions">
-              <a v-if="officialSite" class="btn btn-sm" :href="officialSite" target="_blank" rel="noopener noreferrer">{{ siteDomain }}</a>
-              <a v-for="link in safeLinks" :key="link.id" class="btn btn-sm" :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.title }}</a>
-            </div>
-          </div>
-        </aside>
-
-        <div class="deck-main">
-          <blockquote v-if="reviewText" class="quote-card">{{ reviewText }}</blockquote>
-
-          <div v-if="pros.length || cons.length" class="verdict">
-            <div v-if="pros.length" class="card">
+          <div v-if="pros.length || cons.length" class="verdicts">
+            <div v-if="pros.length" class="panel reveal">
               <h3>Понравилось</h3>
               <ul><li v-for="(pro, i) in pros" :key="i">{{ pro }}</li></ul>
             </div>
-            <div v-if="cons.length" class="card is-cons">
+            <div v-if="cons.length" class="panel is-cons reveal">
               <h3>Не понравилось</h3>
               <ul><li v-for="(con, i) in cons" :key="i">{{ con }}</li></ul>
             </div>
           </div>
+        </div>
+      </section>
 
-          <template v-if="photos.length">
-            <div class="group-head">
-              <h2>Фото</h2>
-              <button type="button" class="link-btn" @click="openPhotoGallery">весь альбом · {{ photos.length }}</button>
-            </div>
-            <div class="mosaic is-featured photo-wall">
-              <button v-for="(photo, index) in wallPhotos" :key="photo.id" type="button" class="tile" :aria-label="photo.caption || `Фото ${index + 1}`" @click="openPhotoAtIndex(index)">
-                <img :src="index === 0 ? photo.medium_url || photo.image_url : photo.thumbnail_url || photo.image_url" alt="" loading="lazy">
-              </button>
-              <button v-if="photos.length > wallPhotos.length" type="button" class="tile tile-more" @click="openPhotoGallery">+{{ photos.length - wallPhotos.length }}</button>
-            </div>
-          </template>
-
-          <div class="card stack">
-            <h3>О мероприятии</h3>
-            <div v-if="event.description" class="prose" v-html="sanitizedDescription"></div>
-            <p v-else class="prose">Описание пока не добавлено.</p>
+      <section v-if="photos.length" id="photos" class="section">
+        <div class="wrap">
+          <p class="eyebrow reveal">{{ photos.length }} {{ pluralize(photos.length, ['снимок', 'снимка', 'снимков']) }}</p>
+          <h2 class="section-title reveal">Фото <span class="grad-text">на память</span></h2>
+          <ArtMasonry :items="visibleTiles" @open="openPhoto" />
+          <div v-if="photos.length > visibleTiles.length" class="more">
+            <button type="button" class="btn btn-primary" @click="allPhotos = true">Показать все фото · {{ photos.length }}</button>
           </div>
+        </div>
+      </section>
 
-          <div v-if="showPurchases" class="card stack">
-            <div class="row is-between is-wrap">
-              <h3>Покупки</h3>
-              <b v-if="purchases.length">{{ formatMoney(totalSpent) }}</b>
+      <section class="section">
+        <div class="wrap about">
+          <div>
+            <p class="eyebrow reveal">Событие</p>
+            <h2 class="section-title reveal">О <span class="grad-text">мероприятии</span></h2>
+            <div v-if="event.description" class="prose reveal" v-html="sanitizedDescription"></div>
+            <p v-else class="prose reveal">Описание пока не добавлено.</p>
+          </div>
+          <aside class="panel reveal">
+            <dl class="passport">
+              <div v-for="fact in facts" :key="fact.label"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+            </dl>
+            <div v-if="eventFeatures.length" class="tag-row">
+              <span v-for="feature in eventFeatures" :key="feature" class="tag">{{ feature }}</span>
             </div>
-            <p v-if="event.purchases_summary" class="prose">{{ event.purchases_summary }}</p>
-            <div v-if="purchases.length" class="people">
-              <div v-for="purchase in purchases" :key="purchase.id" class="person">
-                <img v-if="purchase.image_url" class="thumb" :src="purchase.image_url" alt="">
+          </aside>
+        </div>
+      </section>
+
+      <section v-if="showPurchases" class="section">
+        <div class="wrap">
+          <p class="eyebrow reveal">Добыча</p>
+          <div class="section-head">
+            <h2 class="section-title reveal">Что я <span class="grad-text">купил</span></h2>
+            <b v-if="purchases.length" class="total reveal">{{ formatMoney(totalSpent) }}</b>
+          </div>
+          <p v-if="event.purchases_summary" class="prose reveal">{{ event.purchases_summary }}</p>
+          <div v-if="purchases.length" class="loot">
+            <div v-for="purchase in purchases" :key="purchase.id" class="reveal">
+              <div class="loot-card panel">
+                <img v-if="purchase.image_url" :src="purchase.image_url" alt="" loading="lazy">
                 <div>
                   <b>{{ purchase.item_name }}</b>
                   <p>{{ [formatMoney(purchase.price), purchase.purchased_at && formatPurchaseDate(purchase.purchased_at)].filter(Boolean).join(' · ') }}</p>
@@ -127,48 +129,36 @@
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </template>
 
-    <div v-if="showPhotoGallery" class="album" role="dialog" aria-modal="true" aria-label="Фотоальбом">
-      <div class="row is-between">
-        <h2>Фотоальбом · {{ photos.length }}</h2>
-        <button type="button" class="btn btn-sm" @click="closePhotoGallery">Закрыть</button>
-      </div>
-      <div class="mosaic">
-        <button v-for="(photo, index) in photos" :key="photo.id" type="button" class="tile" :aria-label="photo.caption || `Фото ${index + 1}`" @click="openPhotoAtIndex(index)">
-          <img :src="photo.thumbnail_url || photo.image_url" alt="" loading="lazy">
-        </button>
-      </div>
-    </div>
-
-    <div v-if="selectedPhotoIndex !== null" class="lightbox-overlay" role="dialog" aria-modal="true" @click.self="closePhotoModal">
-      <img class="lightbox-image" :src="photos[selectedPhotoIndex].image_url" :alt="photos[selectedPhotoIndex].caption || event.name">
-      <button type="button" class="lightbox-close" aria-label="Закрыть" @click="closePhotoModal"><i class="fas fa-times"></i></button>
-      <button v-if="selectedPhotoIndex > 0" type="button" class="icon-btn lightbox-nav prev" aria-label="Предыдущее фото" @click="selectedPhotoIndex--"><i class="fas fa-chevron-left"></i></button>
-      <button v-if="selectedPhotoIndex < photos.length - 1" type="button" class="icon-btn lightbox-nav next" aria-label="Следующее фото" @click="selectedPhotoIndex++"><i class="fas fa-chevron-right"></i></button>
-      <p class="lightbox-caption">{{ selectedPhotoIndex + 1 }} / {{ photos.length }}</p>
-    </div>
+    <StoryLightbox ref="lightbox" />
   </div>
 </template>
 
 <script setup>
+import '@/components/story/story.css'
+import '@/components/story/page.css'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import PageHero from '@/components/story/PageHero.vue'
+import ArtMasonry from '@/components/ui/ArtMasonry.vue'
+import StoryLightbox from '@/components/ui/StoryLightbox.vue'
+import { scrollToId, useReveal } from '@/composables/useStoryPage'
 import { furryApi } from '@/api'
 import { ROLE_STATUSES } from '@/composables/useEventForm.js'
 import { getAdminSession } from '@/utils/adminAuth.js'
 import {
-  ATTENDANCE, EVENT_TYPES, buildIcs, countdownLabel, daysUntil, eventDates, isReviewMissing, isUpcoming,
+  ATTENDANCE, EVENT_TYPES, buildIcs, countdownLabel, daysUntil, eventDates, eventYear, isReviewMissing, isUpcoming,
   overallRating, parseAttendance, ratingCategoriesFor, safeHttpUrl
 } from '@/utils/eventUtils.js'
 import { sanitizeHtml, stripHtml } from '@/utils/html'
 import { SITE_ORIGIN, updateMetaTags } from '@/utils/meta'
-import { setScrollLock } from '@/utils/scrollLock.js'
+import { pluralize } from '@/utils/format.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const WALL_SIZE = 12
 
+const PHOTO_PREVIEW = 16
 const route = useRoute()
 const event = ref(null)
 const links = ref([])
@@ -177,8 +167,11 @@ const purchases = ref([])
 const loading = ref(true)
 const error = ref('')
 const isAdmin = ref(false)
-const selectedPhotoIndex = ref(null)
-const showPhotoGallery = ref(false)
+
+const root = ref(null)
+const { ready, observeReveals } = useReveal(root)
+watch(event, observeReveals)
+const lightbox = ref(null)
 
 const upcoming = computed(() => isUpcoming(event.value))
 const dates = computed(() => eventDates(event.value))
@@ -191,8 +184,6 @@ const typeName = computed(() => EVENT_TYPES[event.value?.event_type]?.single || 
 const officialSite = computed(() => safeHttpUrl(event.value?.official_website))
 const siteDomain = computed(() => (officialSite.value ? new URL(officialSite.value).hostname.replace(/^www\./, '') : ''))
 const safeLinks = computed(() => links.value.filter(link => safeHttpUrl(link.url)))
-// Первые снимки на стене, остальные — в альбоме
-const wallPhotos = computed(() => photos.value.slice(0, photos.value.length > WALL_SIZE ? WALL_SIZE - 1 : WALL_SIZE))
 const sanitizedDescription = computed(() => sanitizeHtml(event.value?.description))
 
 // Тот же замок, что и на карточке: неопубликованный обзор видит только администратор
@@ -220,6 +211,33 @@ const eventFeatures = computed(() => [
 const formatMoney = (amount) => `${(Number(amount) || 0).toLocaleString('ru-RU')} ₽`
 const formatPurchaseDate = (value) => new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
 
+const photoTiles = computed(() => photos.value.map((photo, i) => ({
+  src: photo.thumbnail_url || photo.image_url,
+  title: photo.caption || `Фото ${i + 1}`
+})))
+// Сначала только часть: сотня снимков уводит описание слишком далеко вниз
+const allPhotos = ref(false)
+const visibleTiles = computed(() => (allPhotos.value ? photoTiles.value : photoTiles.value.slice(0, PHOTO_PREVIEW)))
+const stripImages = computed(() => photoTiles.value.slice(0, 18).map(tile => tile.src))
+const openPhoto = (index) => lightbox.value?.open(
+  photos.value.map(photo => ({ src: photo.image_url, title: event.value.name, sub: photo.caption || '' })), index)
+
+const heroStats = computed(() => [
+  rating.value && { value: rating.value.toFixed(1), label: 'моя оценка из 5' },
+  event.value?.attendees_count && { value: `${event.value.attendees_count}+`, label: 'участников' },
+  photos.value.length && { value: photos.value.length, label: 'фото' }
+].filter(Boolean))
+
+const facts = computed(() => [
+  { label: 'Даты', value: dates.value },
+  { label: 'Город', value: event.value?.city },
+  { label: 'Площадка', value: event.value?.location },
+  { label: 'Тип', value: typeName.value },
+  { label: 'Участников', value: event.value?.attendees_count },
+  { label: 'Ожидалось', value: event.value?.expected_visitors },
+  { label: 'Моя роль', value: roleLabels.value.join(', ') }
+].filter(fact => fact.value))
+
 // Номер запроса: ответ для прежнего slug не должен перезаписать новый
 let latest = 0
 
@@ -228,8 +246,7 @@ async function load(slugOrId) {
   loading.value = true
   error.value = ''
   event.value = null
-  closePhotoModal()
-  showPhotoGallery.value = false
+  allPhotos.value = false
   try {
     // Сессию выясняем до запросов: неопубликованный обзор база отдаёт только администратору
     const admin = await getAdminSession()
@@ -272,43 +289,53 @@ function addToCalendar() {
   URL.revokeObjectURL(url)
 }
 
-const lockOwner = Symbol('eventPhotos')
-const syncLock = () => setScrollLock(lockOwner, showPhotoGallery.value || selectedPhotoIndex.value !== null)
-
-function openPhotoGallery() {
-  showPhotoGallery.value = true
-}
-function closePhotoGallery() {
-  showPhotoGallery.value = false
-}
-function openPhotoAtIndex(index) {
-  selectedPhotoIndex.value = index
-}
-function closePhotoModal() {
-  selectedPhotoIndex.value = null
-}
-watch([showPhotoGallery, selectedPhotoIndex], syncLock)
-
-function handleKeydown(e) {
-  const index = selectedPhotoIndex.value
-  if (index === null) {
-    if (e.key === 'Escape') closePhotoGallery()
-  } else if (e.key === 'ArrowLeft' && index > 0) selectedPhotoIndex.value--
-  else if (e.key === 'ArrowRight' && index < photos.value.length - 1) selectedPhotoIndex.value++
-  else if (e.key === 'Escape') closePhotoModal()
-}
-
 const path = route.name
 watch(() => route.params.slug, (slug) => { if (route.name === path && slug) load(slug) })
 
-onMounted(() => {
-  window.addEventListener('keydown', handleKeydown)
-  load(route.params.slug)
-})
-
-onBeforeUnmount(() => {
-  latest++
-  setScrollLock(lockOwner, false)
-  window.removeEventListener('keydown', handleKeydown)
-})
+onMounted(() => load(route.params.slug))
+onBeforeUnmount(() => { latest++ })
 </script>
+
+<style scoped>
+.state-box { min-height: 60vh; align-content: center; }
+.back { display: inline-block; margin-bottom: 1rem; color: var(--text-muted); font-weight: 700; text-decoration: none; }
+.back:hover { color: var(--accent-orange); }
+
+.frame { position: relative; max-width: 560px; margin: 1.5rem auto; }
+.frame-art { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 7px solid #f4efe8; border-radius: var(--radius-lg); box-shadow: 0 40px 90px rgb(0 0 0 / 0.6); transform: rotate(2deg); transition: transform 0.6s var(--ease-out); }
+.frame:hover .frame-art { transform: rotate(0); }
+.frame-tag { position: absolute; left: -8px; bottom: -14px; padding: 0.5rem 1.1rem; border-radius: var(--radius-pill); background: #3ddc97; color: #101010; font-weight: 800; transform: rotate(-4deg); box-shadow: 0 10px 24px rgb(0 0 0 / 0.4); }
+
+.quote { max-width: 52rem; margin: 0 auto 3rem; font-size: clamp(1.15rem, 2.2vw, 1.6rem); font-weight: 600; line-height: 1.6; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+.quote::before { content: '“'; display: block; font-family: Georgia, serif; font-size: 6rem; line-height: 0.6; color: var(--accent-orange); }
+.scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+.score-card { display: grid; justify-items: center; gap: 0.35rem; height: 100%; text-align: center; }
+.score-card strong { font-size: 3.2rem; font-weight: 900; line-height: 1.1; }
+.score-card span { color: var(--text-muted); font-weight: 700; font-size: 0.9rem; }
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+.verdicts h3 { margin: 0 0 0.9rem; color: var(--accent-green); }
+.verdicts ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.verdicts li { padding: 0.65rem 1rem; border-radius: 14px; background: rgb(var(--accent-green-rgb) / 0.12); }
+.verdicts .is-cons h3 { color: var(--danger); }
+.verdicts .is-cons li { background: rgb(var(--danger-rgb) / 0.14); }
+
+.about { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+.prose { max-width: 70ch; font-size: 1.1rem; line-height: 1.8; color: rgb(var(--white-rgb) / 0.82); white-space: pre-line; overflow-wrap: anywhere; }
+.passport { margin: 0; }
+.passport > div { display: flex; justify-content: space-between; gap: 1.5rem; padding: 0.75rem 0; border-top: 1px dashed var(--border-color-strong); }
+.passport > div:first-child { border-top: 0; }
+.passport dt { color: var(--text-muted); }
+.passport dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.tag-row { margin-top: 0.75rem; }
+.more { display: flex; justify-content: center; margin-top: 1rem; }
+
+.total { font-size: 2rem; font-weight: 900; }
+.loot { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.loot-card { display: flex; align-items: center; gap: 1rem; height: 100%; padding: 1rem; }
+.loot-card img { width: 4.5rem; height: 4.5rem; flex: none; object-fit: cover; border-radius: 14px; }
+.loot-card p { margin: 0; color: var(--text-muted); font-size: 0.88rem; }
+
+@media (max-width: 960px) {
+  .about { grid-template-columns: minmax(0, 1fr); }
+}
+</style>

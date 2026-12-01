@@ -56,7 +56,7 @@ const routes = [
     path: '/events',
     name: 'Events',
     component: () => import('./components/events/main.vue'),
-    meta: { ...metaFor('/events'), showcase: true }
+    meta: metaFor('/events')
   },
 
   // Админ-панель мероприятий
@@ -77,7 +77,6 @@ const routes = [
     name: 'EventDetail',
     component: () => import('./components/events/EventDetailPage.vue'),
     meta: {
-      showcase: true,
       title: 'Мероприятие | FoxTaffy.gay',
       description: 'Подробная информация о мероприятии'
     }
@@ -119,7 +118,6 @@ router.afterEach((to, from, failure) => {
   if (!failure) { try { sessionStorage.removeItem('chunk-reload') } catch { /* недоступен */ } }
   // Смена только query (фильтры) не должна сбрасывать мета-теги, выставленные страницей
   if (to.path === from.path && from.matched.length) return
-  document.documentElement.classList.toggle('is-events', !!to.meta.showcase)
   updateMetaTags({
     title: to.meta.title,
     description: to.meta.description,

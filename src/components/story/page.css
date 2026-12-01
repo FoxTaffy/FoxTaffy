@@ -1,0 +1,135 @@
+/* Оформление /events, /events/:slug и /gallery поверх каркаса story.css.
+   Цвета градиента страница задаёт переменными --c-1, --c-2, --c-3. */
+.story-page.show {
+  --c-1: var(--accent-orange);
+  --c-2: #ffc05a;
+  --c-3: #3ddc97;
+  position: relative;
+  color: var(--text-light);
+  background: var(--bg-darker);
+  overflow-x: clip;
+}
+.show .grad-text {
+  background: linear-gradient(95deg, var(--c-1), var(--c-2) 48%, var(--c-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.show .eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c-1);
+  font-weight: 600;
+}
+.show .btn-primary { color: #101010; background: linear-gradient(95deg, var(--c-1), var(--c-2)); box-shadow: 0 8px 28px rgb(var(--accent-orange-rgb) / 0.3); }
+.show .btn-ghost:hover { background: var(--surface-glass-hover); border-color: rgb(var(--accent-orange-rgb) / 0.5); }
+
+/* ── первый экран ── */
+.show .hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(1000px 650px at 14% 25%, color-mix(in srgb, var(--c-1) 20%, transparent), transparent 62%), radial-gradient(900px 600px at 94% 70%, color-mix(in srgb, var(--c-3) 18%, transparent), transparent 62%), var(--bg-darker);
+}
+.show .hero-glow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(80px); opacity: 0.5; transition: transform 0.6s var(--ease-out); }
+.show .hero-glow-a { width: 480px; height: 480px; top: 6%; left: 55%; background: color-mix(in srgb, var(--c-1) 45%, transparent); }
+.show .hero-glow-b { width: 420px; height: 420px; bottom: 0; left: 4%; background: color-mix(in srgb, var(--c-3) 32%, transparent); }
+.show .hero-word {
+  position: absolute;
+  left: 50%;
+  top: 1rem;
+  transform: translateX(-50%);
+  z-index: -1;
+  font-size: clamp(7rem, 24vw, 22rem);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(var(--white-rgb) / 0.06);
+  user-select: none;
+  white-space: nowrap;
+}
+.show .hero-inner {
+  width: min(1180px, 100% - 3rem);
+  min-height: clamp(26rem, 100svh - 16rem, 36rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+  padding-block: 1.5rem;
+}
+.show .hero-title { margin: 0; font-size: clamp(2.8rem, 7vw, 5.8rem); font-weight: 800; line-height: 0.98; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.show .hero-title .grad-text { display: block; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.show .hero-lead { margin: 1.4rem 0 0; max-width: 32rem; font-size: clamp(1.02rem, 1.5vw, 1.2rem); line-height: 1.6; color: rgb(var(--white-rgb) / 0.72); }
+.show .hero-stats { display: flex; flex-wrap: wrap; gap: 0.75rem 0; list-style: none; margin: 1.6rem 0 0; padding: 0; }
+.show .hero-stats li { padding: 0 1.5rem; border-left: 1px solid var(--border-color-strong); }
+.show .hero-stats strong { display: block; font-size: 2.4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.show .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
+.show .hero-media { justify-self: center; width: 100%; min-width: 0; }
+
+/* веер из карточек справа: .fan > .fan-card ×3 (первая — центральная) */
+.show .fan { position: relative; width: min(360px, 72%); aspect-ratio: 4 / 5; margin: 1.5rem auto; }
+.show .fan-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 6px solid #f4efe8;
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  box-shadow: 0 30px 70px rgb(0 0 0 / 0.55);
+  transition: transform 0.6s var(--ease-out);
+}
+.show .fan-card > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.show .fan-card:nth-child(1) { z-index: 2; animation: story-float 7s ease-in-out infinite; }
+.show .fan-card:nth-child(2) { transform: translate(-24%, -3%) rotate(-11deg) scale(0.9); }
+.show .fan-card:nth-child(3) { transform: translate(24%, 5%) rotate(10deg) scale(0.9); }
+.show .fan:hover .fan-card:nth-child(2) { transform: translate(-31%, -5%) rotate(-15deg) scale(0.9); }
+.show .fan:hover .fan-card:nth-child(3) { transform: translate(31%, 7%) rotate(14deg) scale(0.9); }
+
+/* ── разделы ── */
+.story-page.show .section { padding: clamp(3rem, 6vw, 5rem) 0; }
+.story-page.show .section-title { margin-bottom: 2rem; }
+.show .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+.story-page.show .section-head .section-title { margin: 0; }
+.show .panel { padding: 1.5rem; border: 1px solid var(--border-color-strong); border-radius: 24px; background: #1c1b1a; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35); }
+.show .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.show .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--border-color-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  color: var(--text-light);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out), background 0.25s, border-color 0.25s;
+}
+.show .chip:hover { transform: translateY(-2px); border-color: rgb(var(--accent-orange-rgb) / 0.6); }
+.show .chip.active { color: #101010; border-color: transparent; background: linear-gradient(95deg, var(--c-1), var(--c-2)); }
+.show .chip small { opacity: 0.65; }
+
+@media (max-width: 960px) {
+  .show .hero-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 1.5rem; text-align: center; }
+  .show .hero-media { order: -1; }
+  .show .fan { width: min(210px, 52vw); margin-block: 1rem; }
+  .show .hero-lead { margin-inline: auto; }
+  .show .hero-stats, .show .hero-cta { justify-content: center; }
+}
+@media (max-width: 560px) {
+  .show .hero-inner { width: calc(100% - 2rem); }
+  .show .hero-stats li { padding: 0 0.8rem; }
+  .show .hero-stats strong { font-size: 1.8rem; }
+  .show .hero-stats span { font-size: 0.75rem; }
+  .show .strip-track img { width: 96px; height: 96px; }
+}

@@ -1,29 +1,10 @@
-/* ======== ПУБЛИЧНЫЕ МЕРОПРИЯТИЯ (витрина) ======== */
-.is-events .navbar { background: var(--bar-bg); border-color: transparent; }
-.is-events h1, .is-events h2, .is-events h3 { margin: 0; }
-.showcase { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.5rem 1.75rem 3rem; }
-.showcase-head h1 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.1; }
-.showcase-head p { margin: 0.4rem 0 0; color: var(--text-muted); }
-.deck-side.is-sticky { position: sticky; top: 90px; }
-.showcase .hero-card h2 { margin: 0 0 0.25rem; font-size: 1.4rem; }
-.showcase .hero-card p { margin-bottom: 1rem; font-size: 1rem; }
-.showcase .hero-card .btn-actions { margin: 0; }
-.year-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.year-chips .filter { background: var(--card-bg); gap: 0.5rem; }
-.year-chips .filter.active { background: var(--text-light); }
-.filter small { opacity: 0.7; }
-.filter > span:first-child { display: flex; align-items: center; gap: 0.6rem; }
-.group-head { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 0.5rem; }
-.group-head h2 { font-size: 2rem; }
-.group-head span { color: var(--text-muted); font-weight: 700; }
-
+/* ======== КАРТОЧКИ МЕРОПРИЯТИЙ (каталог и админка) ======== */
 /* Постер: картинка целиком поверх своей же размытой копии — логотипы не обрезаются */
 .poster { position: absolute; inset: 0; overflow: hidden; background: var(--bg-darker); }
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .poster img:first-child { object-fit: cover; filter: blur(28px) brightness(0.55); transform: scale(1.2); }
 .poster img:last-child { object-fit: contain; }
 .poster-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; background: linear-gradient(135deg, #3a2412, #14301b); font-size: 1.6rem; font-weight: 800; text-align: center; line-height: 1.15; }
-
 .event-tile.is-clickable { cursor: pointer; transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out); }
 .event-tile.is-clickable:hover, .event-tile.is-clickable:focus-visible { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--accent-orange); }
 .event-tile .tile { cursor: inherit; }
@@ -32,44 +13,3 @@
 .event-info .event-when { color: var(--accent-orange); font-weight: 800; }
 .event-tile.is-upcoming .event-when { color: var(--accent-green); }
 .event-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding: 0 0.9rem 0.9rem; color: var(--text-muted); font-size: 0.85rem; }
-
-/* Страница мероприятия */
-.stage { position: relative; min-height: clamp(20rem, 42vw, 34rem); display: flex; align-items: flex-end; overflow: hidden; border-radius: var(--radius-lg); color: #fff; }
-.stage .poster-empty { font-size: 0; }
-.stage-caption { position: relative; width: 100%; display: grid; gap: 0.6rem; padding: 5rem 1.75rem 1.5rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.9)); }
-.stage-caption h1 { font-size: clamp(2rem, 5vw, 4rem); line-height: 1.05; overflow-wrap: anywhere; }
-.stage-caption p { margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; font-weight: 700; }
-.stage > .btn { position: absolute; top: 1rem; left: 1rem; background: rgb(0 0 0 / 0.65); color: #fff; }
-.score-list { display: grid; gap: 0.7rem; }
-.score { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 1.5rem; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
-.score .meter { width: 100%; }
-.score b { text-align: right; }
-.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.55rem 1rem; margin: 0; }
-.facts dt { color: var(--text-muted); }
-.facts dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-.quote-card { margin: 0; padding: 1.75rem; background: var(--card-bg); border-radius: var(--radius-lg); font-size: clamp(1.1rem, 1.6vw, 1.4rem); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
-.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
-.verdict ul { display: grid; gap: 0.5rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
-.verdict li { padding: 0.6rem 0.9rem; background: rgb(var(--accent-green-rgb) / 0.12); border-radius: var(--radius-sm); }
-.verdict .is-cons li { background: rgb(var(--danger-rgb) / 0.14); }
-.verdict h3 { color: var(--accent-green); }
-.verdict .is-cons h3 { color: var(--danger); }
-.photo-wall { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); grid-auto-flow: dense; }
-.tile-more { display: grid; place-items: center; background: var(--accent-orange); color: #1b0e03; font-size: 2rem; font-weight: 800; text-align: center; }
-.prose { color: var(--text-light); line-height: 1.75; white-space: pre-line; max-width: 75ch; overflow-wrap: anywhere; }
-.album { position: fixed; inset: 0; z-index: 1002; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; background: var(--bg-darker); }
-.album > .row { margin-bottom: 1rem; }
-.is-events .lightbox-overlay { z-index: 1003; }
-
-@media (max-width: 800px) {
-  .showcase { padding: 1rem 1rem 2.5rem; }
-  .deck-side.is-sticky { position: static; }
-  .stage-caption { padding: 4rem 1rem 1rem; }
-  /* на телефоне сначала содержимое, потом сводка */
-  .deck.is-content-first > .deck-side { order: 1; }
-}
-
-@media (max-width: 600px) {
-  .photo-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.stage .poster img:last-child { object-position: center top; }

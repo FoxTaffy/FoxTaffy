@@ -1,7 +1,6 @@
 /* ======== ТЕМА АДМИНКИ: ВИТРИНА ========
    Тёмная, в цветах сайта, крупные арты. Всё под html.is-admin — публичные страницы не меняются. */
-html.is-admin,
-html.is-events {
+html.is-admin {
   --bg-dark: #0f1411;
   --bg-darker: #0b0f0c;
   --bar-bg: #151c17;
@@ -15,31 +14,31 @@ html.is-events {
   --radius-lg: 1.5rem;
 }
 
-.is-admin body, .is-events body { background-image: none; }
+.is-admin body { background-image: none; }
 .is-admin .main-content { margin-top: 0; min-height: 100vh; }
 .is-admin h3 { margin: 0; font-size: 1.1rem; }
-:is(.is-admin, .is-events) .card { padding: 1.4rem; background: var(--card-bg); border: 0; border-radius: var(--radius-lg); }
-:is(.is-admin, .is-events) .stack { align-content: start; }
+.is-admin .card { padding: 1.4rem; background: var(--card-bg); border: 0; border-radius: var(--radius-lg); }
+.is-admin .stack { align-content: start; }
 
-:is(.is-admin, .is-events) .btn { min-height: 2.75rem; padding: 0.55rem 1.25rem; border-color: transparent; }
-:is(.is-admin, .is-events) .btn:hover { transform: none; box-shadow: none; filter: brightness(1.12); }
-:is(.is-admin, .is-events) .btn-primary { background: var(--accent-orange); color: #1b0e03; }
-:is(.is-admin, .is-events) .btn-sm { min-height: 2.2rem; padding: 0.35rem 0.85rem; }
+.is-admin .btn { min-height: 2.75rem; padding: 0.55rem 1.25rem; border-color: transparent; }
+.is-admin .btn:hover { transform: none; box-shadow: none; filter: brightness(1.12); }
+.is-admin .btn-primary { background: var(--accent-orange); color: #1b0e03; }
+.is-admin .btn-sm { min-height: 2.2rem; padding: 0.35rem 0.85rem; }
 .is-admin .btn-actions { margin-top: 0; }
-:is(.is-admin, .is-events) .icon-btn:hover { transform: none; }
-:is(.is-admin, .is-events) .field, .is-admin .input { background: var(--card-bg); border-color: transparent; border-radius: var(--radius-sm); }
-:is(.is-admin, .is-events) .input:focus, :is(.is-admin, .is-events) .field:focus-within { border-color: var(--accent-orange); }
+.is-admin .icon-btn:hover { transform: none; }
+.is-admin .field, .is-admin .input { background: var(--card-bg); border-color: transparent; border-radius: var(--radius-sm); }
+.is-admin .input:focus, .is-admin .field:focus-within { border-color: var(--accent-orange); }
 .is-admin .modal .input, .is-admin .modal .field, .is-admin .card .input { background: var(--bg-dark); }
 .is-admin .tab.active { background: var(--text-light); color: var(--bg-dark); box-shadow: none; }
 .is-admin .tag:hover { transform: none; }
-:is(.is-admin, .is-events) .meter { background: var(--surface-glass-hover); }
-:is(.is-admin, .is-events) .meter::-webkit-progress-value { background: var(--accent-orange); }
-:is(.is-admin, .is-events) .meter::-moz-progress-bar { background: var(--accent-orange); }
+.is-admin .meter { background: var(--surface-glass-hover); }
+.is-admin .meter::-webkit-progress-value { background: var(--accent-orange); }
+.is-admin .meter::-moz-progress-bar { background: var(--accent-orange); }
 .is-admin .issue { padding: 0.8rem 1.1rem; background: var(--card-bg); border: 0; border-radius: var(--radius-md); }
 .is-admin button.issue:hover { background: var(--surface-glass-hover); }
 .is-admin .dropzone { background: var(--bg-dark); }
 .is-admin .bulk-bar { grid-column: 1 / -1; background: var(--card-bg); }
-:is(.is-admin, .is-events) .pager { flex-wrap: wrap; }
+.is-admin .pager { flex-wrap: wrap; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .link-btn { padding: 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -58,7 +57,7 @@ html.is-events {
 .hero-card > b { display: block; font-size: 4.5rem; line-height: 1; }
 .hero-card p { margin: 0.35rem 0 1rem; font-size: 1.1rem; font-weight: 700; }
 .hero-card p:last-child { margin-bottom: 0; }
-:is(.is-admin, .is-events) .hero-card .btn { background: #1b0e03; color: #fff; }
+.is-admin .hero-card .btn { background: #1b0e03; color: #fff; }
 .hero-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .is-admin .hero-list .btn { min-height: 2.2rem; padding: 0.3rem 0.85rem; font-size: 0.82rem; }
 

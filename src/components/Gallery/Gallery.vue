@@ -1,103 +1,83 @@
 <template>
-  <div class="ft-furry-gallery-page">
-    <h1 class="sr-only">Галерея артов Fox Taffy</h1>
+  <div ref="root" class="story-page show gallery-page" :class="{ 'is-ready': ready }">
+    <PageHero
+      word="ART"
+      eyebrow="Коллекция артов"
+      title="Галерея"
+      accent="артов"
+      lead="Заказные арты с Fox Taffy от разных художников."
+      :stats="heroStats"
+      :strip="stripImages"
+    >
+      <a href="#arts" class="btn btn-primary" @click.prevent="scrollToId('arts')">
+        Смотреть арты <font-awesome-icon :icon="['fas', 'chevron-down']" />
+      </a>
+      <a href="#reference" class="btn btn-ghost" @click.prevent="scrollToId('reference')">Референс</a>
 
-    <!-- Референс персонажа -->
-    <Reference />
-
-    <!-- Фильтры -->
-    <Filter
-      :search="filters.search"
-      :available-tags="dictionaries.tags"
-      :available-artists="dictionaries.artists"
-      :available-characters="dictionaries.characters"
-      :selected-tags="filters.tags"
-      :selected-artists="filters.artists"
-      :selected-characters="filters.characters"
-      :current-sort="filters.sort"
-      @search="applyFilters({ search: $event })"
-      @filter-tags="applyFilters({ tags: $event })"
-      @filter-artists="applyFilters({ artists: $event })"
-      @filter-characters="applyFilters({ characters: $event })"
-      @sort-change="applyFilters({ sort: $event })"
-      @clear-filters="handleClearFilters"
-    />
-
-    <!-- Галерея -->
-    <section class="ft-furry-arts-gallery">
-      <!-- Скелетон загрузки -->
-      <GallerySkeleton v-if="loading" :count="12" />
-
-      <!-- Ошибка -->
-      <div v-else-if="error" class="ft-error-container">
-        <div class="ft-error-emoji">😿</div>
-        <p>Упс! Что-то пошло не так...</p>
-        <p class="ft-error-message">{{ error }}</p>
-        <button @click="reload" class="ft-retry-btn">
-          <i class="fas fa-redo"></i>
-          Попробовать снова
-        </button>
-      </div>
-
-      <!-- Пустой результат -->
-      <div v-else-if="!visibleArts.length" class="ft-no-arts-message">
-        <div class="ft-empty-emoji">🔍</div>
-        <p>Фурри-арты не найдены TwT</p>
-        <p class="ft-no-arts-hint">Попробуйте изменить фильтры или поискать другие виды</p>
-        <button @click="handleClearFilters" class="ft-reset-search-btn">
-          <i class="fas fa-broom"></i>
-          Сбросить все фильтры
-        </button>
-      </div>
-
-      <!-- Контент с артами -->
-      <div v-else>
-        <!-- Панель результатов -->
-        <div class="ft-results-bar">
-          <div class="ft-results-count">
-            <i class="fas fa-images"></i>
-            <span>{{ countLabel }}</span>
-          </div>
-          <div class="ft-results-filters" v-if="hasActiveFilters">
-            <span class="ft-filter-badge" v-if="filters.search">
-              <i class="fas fa-search"></i> {{ filters.search }}
-            </span>
-            <span class="ft-filter-badge" v-if="filters.tags.length">
-              <i class="fas fa-tags"></i> {{ filters.tags.length }}
-            </span>
-            <span class="ft-filter-badge" v-if="filters.artists.length">
-              <i class="fas fa-palette"></i> {{ filters.artists.length }}
-            </span>
-            <span class="ft-filter-badge" v-if="filters.characters.length">
-              <i class="fas fa-paw"></i> {{ filters.characters.length }}
-            </span>
+      <template #media>
+        <div v-if="showcase.length" class="fan">
+          <div v-for="art in showcase.slice(0, 3)" :key="art.id" class="fan-card">
+            <img :src="art.thumbnail_url || art.image_url" :alt="art.title || ''">
           </div>
         </div>
+      </template>
+    </PageHero>
 
-        <!-- Masonry-сетка артов: filterKey вызывает re-render с анимацией при смене фильтров -->
-        <Transition name="ft-grid-switch" mode="out-in">
-          <GalleryGrid
-            :key="filterKey"
-            :arts="visibleArts"
-            @open-lightbox="lightbox.openLightbox"
-            @filter-artist="quickFilter('artists', $event, 'художнику')"
-            @filter-character="quickFilter('characters', $event, 'персонажу')"
-            @filter-tag="quickFilter('tags', $event, 'тегу')"
-          />
-        </Transition>
-      </div>
+    <section id="arts" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow reveal">{{ loading ? 'Загружаем…' : countLabel }}</p>
+            <h2 class="section-title reveal">Все <span class="grad-text">работы</span></h2>
+          </div>
+          <button type="button" class="chip" :class="{ active: showNsfw }" :aria-pressed="showNsfw" @click="toggleNsfw">
+            18+ {{ showNsfw ? 'показаны' : 'скрыты' }}
+          </button>
+        </div>
 
-      <!-- Кнопка "Загрузить ещё" -->
-      <div v-if="hasMoreArts && !loading" class="ft-load-more-container">
-        <button @click="fetchArts({ append: true })" class="ft-load-more-btn" :disabled="loadingMore">
-          <span v-if="loadingMore"><i class="fas fa-spinner fa-spin"></i></span>
-          <span v-else><i class="fas fa-paw"></i></span>
-          <span>{{ loadingMore ? 'Загружаем...' : 'Загрузить ещё артов OwO' }}</span>
-        </button>
+        <Filter
+          :search="filters.search"
+          :available-tags="dictionaries.tags"
+          :available-artists="dictionaries.artists"
+          :available-characters="dictionaries.characters"
+          :selected-tags="filters.tags"
+          :selected-artists="filters.artists"
+          :selected-characters="filters.characters"
+          :current-sort="filters.sort"
+          @search="applyFilters({ search: $event })"
+          @filter-tags="applyFilters({ tags: $event })"
+          @filter-artists="applyFilters({ artists: $event })"
+          @filter-characters="applyFilters({ characters: $event })"
+          @sort-change="applyFilters({ sort: $event })"
+          @clear-filters="handleClearFilters"
+        />
+
+        <div v-if="error && !loading" class="state-box" role="alert">
+          <i class="fas fa-exclamation-triangle"></i>
+          <h3>Что-то пошло не так</h3>
+          <p>{{ error }}</p>
+          <button type="button" class="btn btn-primary" @click="reload">Повторить</button>
+        </div>
+
+        <div v-else-if="!loading && !visibleArts.length" class="state-box">
+          <i class="fas fa-search"></i>
+          <h3>Арты не найдены</h3>
+          <p>Попробуйте изменить или сбросить фильтры.</p>
+          <button type="button" class="btn btn-primary" @click="handleClearFilters">Сбросить фильтры</button>
+        </div>
+
+        <ArtMasonry v-else :items="tiles" :loading="loading" @open="openArt" />
+
+        <div v-if="hasMoreArts && !loading" class="more">
+          <button type="button" class="btn btn-primary" :disabled="loadingMore" @click="fetchArts({ append: true })">
+            {{ loadingMore ? 'Загружаем…' : 'Загрузить ещё' }}
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- Лайтбокс -->
+    <Reference />
+
     <GalleryLightbox
       :lightbox="lightbox.lightbox"
       :can-go-previous="lightbox.canGoPrevious.value"
@@ -117,12 +97,15 @@
 </template>
 
 <script setup>
+import '@/components/story/story.css'
+import '@/components/story/page.css'
 import { ref, computed, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import Reference from './GalleryReference.vue'
 import Filter from './Filter.vue'
-import GalleryGrid from './GalleryGrid.vue'
-import GallerySkeleton from './GallerySkeleton.vue'
+import PageHero from '@/components/story/PageHero.vue'
+import ArtMasonry from '@/components/ui/ArtMasonry.vue'
+import { scrollToId, useReveal } from '@/composables/useStoryPage'
 import GalleryLightbox from './GalleryLightbox.vue'
 import { furryApi as api } from '@/api'
 import { useLightbox } from '@/composables/useLightbox'
@@ -134,7 +117,7 @@ const ITEMS_PER_PAGE = parseInt(import.meta.env.VITE_ARTS_PER_PAGE) || 24
 
 const route = useRoute()
 const { notification, showNotification, closeNotification, getNotificationEmoji } = useNotifications()
-const { showNsfw } = useNsfwToggle() // общий переключатель с Reference.vue
+const { showNsfw, toggle: toggleNsfw } = useNsfwToggle() // общий переключатель с Reference.vue
 
 const filters = reactive({
   search: typeof route.query.search === 'string' ? route.query.search.slice(0, 80) : '',
@@ -150,15 +133,34 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref('')
 const hasMoreArts = ref(false)
-// Меняется вместе с новой выдачей: сетка перемонтируется с анимацией
-const filterKey = ref(0)
+
+const root = ref(null)
+const { ready } = useReveal(root)
+
+// Первый экран: все арты без 18+, чтобы цифры были честными и не зависели от фильтров
+const showcase = ref([])
+const heroStats = computed(() => {
+  const all = showcase.value
+  if (!all.length) return []
+  const artists = new Set(all.map(art => art.artist_name).filter(Boolean)).size
+  return [
+    { value: all.length, label: pluralize(all.length, ['арт', 'арта', 'артов']) },
+    { value: artists, label: pluralize(artists, ['художник', 'художника', 'художников']) }
+  ]
+})
+const stripImages = computed(() => showcase.value.slice(3, 21).map(art => art.thumbnail_url || art.image_url))
 
 // Пока перезагружается выдача после выключения 18+, такие арты уже не показываются
 const visibleArts = computed(() => (showNsfw.value ? arts.value : arts.value.filter(art => !art.is_nsfw)))
 const lightbox = useLightbox(visibleArts)
+const tiles = computed(() => visibleArts.value.map(art => ({
+  src: art.thumbnail_url || art.image_url,
+  title: art.title || 'Арт без названия',
+  sub: art.artist_name,
+  badge: art.is_nsfw ? '18+' : ''
+})))
+const openArt = (index) => lightbox.openLightbox(visibleArts.value[index])
 
-const hasActiveFilters = computed(() =>
-  !!(filters.search.trim() || filters.tags.length || filters.artists.length || filters.characters.length))
 const countLabel = computed(() => {
   const count = visibleArts.value.length
   return `${hasMoreArts.value ? 'Показано ' : ''}${count} ${pluralize(count, ['арт', 'арта', 'артов'])}`
@@ -188,7 +190,6 @@ async function fetchArts({ append = false } = {}) {
     if (id !== latest) return
     arts.value = append ? [...arts.value, ...page] : page
     hasMoreArts.value = page.length === ITEMS_PER_PAGE
-    if (!append) filterKey.value++
   } catch (err) {
     if (id !== latest) return
     console.error('Ошибка загрузки артов:', err)
@@ -229,11 +230,6 @@ const handleClearFilters = () => {
   showNotification('Все фильтры сброшены! 🧹', 'success')
 }
 
-function quickFilter(kind, name, label) {
-  applyFilters({ tags: [], artists: [], characters: [], [kind]: [name] })
-  showNotification(`Фильтр по ${label}: ${name}`, 'info')
-}
-
 watch(showNsfw, (value) => {
   showNotification(value ? 'NSFW контент включен 🔞' : 'Только SFW контент ✅', 'info')
   fetchArts()
@@ -244,6 +240,9 @@ onMounted(() => {
   window.addEventListener('keydown', lightbox.handleKeyDown)
   fetchArts()
   fetchDictionaries()
+  api.getFurryArts({ showNsfw: false, sort: 'newest', limit: 0 })
+    .then(all => { showcase.value = all })
+    .catch(err => console.warn('Не удалось загрузить первый экран галереи:', err))
 })
 
 onBeforeUnmount(() => {
@@ -255,141 +254,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.ft-furry-gallery-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  font-family: 'Nunito', sans-serif;
-  color: var(--text-light);
-}
+.more { display: flex; justify-content: center; margin-top: 2rem; }
 
-.ft-furry-arts-gallery {
-  margin-bottom: 2rem;
-}
-
-/* Панель результатов (Pinterest-style) */
-.ft-results-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 0;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid rgb(var(--white-rgb) / 0.1);
-}
-
-.ft-results-count {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-light);
-}
-
-.ft-results-count i {
-  color: var(--accent-orange);
-  font-size: 1.2rem;
-}
-
-.ft-results-filters {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.ft-filter-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
-  background: rgb(var(--accent-orange-rgb) / 0.15);
-  border: 1px solid rgb(var(--accent-orange-rgb) / 0.3);
-  border-radius: var(--radius-md);
-  font-size: 0.85rem;
-  color: var(--accent-orange);
-  font-weight: 500;
-}
-
-.ft-filter-badge i {
-  font-size: 0.8rem;
-}
-
-/* Ошибки и пустые состояния */
-.ft-error-container,
-.ft-no-arts-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 0;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.ft-error-emoji,
-.ft-empty-emoji {
-  font-size: 4rem;
-  margin-bottom: 1rem;
-  opacity: 0.7;
-}
-
-.ft-retry-btn,
-.ft-reset-search-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  background: var(--accent-orange);
-  color: white;
-  border: none;
-  border-radius: 2rem;
-  padding: 0.7rem 1.2rem;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 600;
-  transition: var(--transition);
-}
-
-.ft-retry-btn:hover,
-.ft-reset-search-btn:hover {
-  background: #ff8f4f;
-  transform: translateY(-2px);
-}
-
-/* Кнопка "Загрузить ещё" */
-.ft-load-more-container {
-  display: flex;
-  justify-content: center;
-  margin-top: 3rem;
-}
-
-.ft-load-more-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: linear-gradient(135deg, var(--accent-orange), #ff8f4f);
-  border: none;
-  color: white;
-  padding: 1rem 2rem;
-  border-radius: 2rem;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.ft-load-more-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ff8f4f, #ffa366);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgb(var(--accent-orange-rgb) / 0.3);
-}
-
-.ft-load-more-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+/* фильтры в стиле страницы: пилюли вместо прямоугольников */
+.gallery-page :deep(.search-input) { border-radius: var(--radius-pill); padding-block: 0.9rem; }
+.gallery-page :deep(.filter-btn),
+.gallery-page :deep(.clear-all-btn) { border-radius: var(--radius-pill); font-weight: 700; }
+.gallery-page :deep(.dropdown-content),
+.gallery-page :deep(.active-filters) { border-radius: var(--radius-md); }
 
 /* Уведомления */
 .ft-notification {
@@ -479,54 +351,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ===================================================
-   Анимация переключения галереи при смене фильтров
-   =================================================== */
-
-.ft-grid-switch-enter-active {
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ft-grid-switch-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.ft-grid-switch-enter-from {
-  opacity: 0;
-  transform: translateY(10px) scale(0.99);
-}
-
-.ft-grid-switch-leave-to {
-  opacity: 0;
-  transform: translateY(-6px) scale(0.99);
-}
-
-/* Адаптивность */
 @media (max-width: 768px) {
-  .ft-furry-gallery-page {
-    padding: 1rem 0.5rem;
-  }
-
-  .ft-results-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.75rem 0;
-  }
-
-  .ft-results-count {
-    font-size: 1rem;
-  }
-
-  .ft-results-filters {
-    width: 100%;
-  }
-
-  .ft-filter-badge {
-    font-size: 0.75rem;
-    padding: 0.3rem 0.6rem;
-  }
-
   .ft-notification {
     left: 1rem;
     right: 1rem;

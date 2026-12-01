@@ -11,8 +11,8 @@
 @import './primitives.css'; /* Примитивы дизайн-системы */
 @import './events-catalog.css'; /* Каталог мероприятий */
 @import './admin-console.css'; /* Консоль администратора */
-@import './story.css'; /* Bloomly и страницы-истории */
+@import './story.css'; /* Появление при скролле и мелкие модификаторы */
 @import './mobile.css'; /* Мобильная версия */
 @import './story-teaser.css'; /* Тизер истории */
 @import './admin-theme.css'; /* Тема админки */
-@import './events-showcase.css'; /* Публичные мероприятия */
+@import './events-showcase.css'; /* Карточки мероприятий */

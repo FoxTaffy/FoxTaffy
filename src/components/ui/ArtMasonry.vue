@@ -6,6 +6,7 @@
         <template v-for="t in col" :key="t.key">
           <button v-if="t.item" class="tile arrive" :style="{ aspectRatio: t.ratio }" @click="emit('open', t.index)">
             <img :src="t.item.src" :alt="t.item.title" />
+            <span v-if="t.item.badge" class="tile-badge">{{ t.item.badge }}</span>
             <span class="tile-info">
               <strong>{{ t.item.title }}</strong>
               <em v-if="t.item.sub">{{ t.item.sub }}</em>
@@ -24,7 +25,7 @@
 <script setup>
 // Арты грузятся порциями и появляются по одному, уже с известными пропорциями:
 // плитка не меняет размер и колонку, страница не прыгает.
-// Элемент: { src, title, sub }. Клик по плитке — событие open(index).
+// Элемент: { src, title, sub, badge }. Список, дописанный в конец, не перерисовывает уже показанное. Клик по плитке — событие open(index).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -109,6 +110,14 @@ async function showMore() {
 watch(
   () => [props.items, props.loading],
   () => {
+    // «Загрузить ещё»: начало списка то же — только продолжаем очередь
+    const appended = !props.loading && placed.value.length &&
+      placed.value.every((tile, i) => props.items[i]?.src === tile.item.src)
+    if (appended) {
+      placed.value.forEach((tile, i) => { tile.item = props.items[i] })
+      showMore()
+      return
+    }
     run++
     fetching = false
     placed.value = []
@@ -201,6 +210,16 @@ onBeforeUnmount(() => {
 .tile:focus-visible .tile-info {
   opacity: 1;
   transform: none;
+}
+.tile-badge {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: rgb(200 50 50 / 0.9);
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 .tile-info em {
   font-size: 0.82rem;
