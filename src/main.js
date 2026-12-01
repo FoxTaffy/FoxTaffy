@@ -5,6 +5,11 @@ import App from './App.vue'
 import router from './router'
 import { updateMetaTags } from './utils/meta'
 import { icons } from './config/icons'
+// Шрифт лежит на самом сайте: с Google Fonts он доходил не до всех
+import '@fontsource/nunito/400.css'
+import '@fontsource/nunito/600.css'
+import '@fontsource/nunito/700.css'
+import '@fontsource/nunito/800.css'
 import './style.css'
 import './styles/index.css'
 

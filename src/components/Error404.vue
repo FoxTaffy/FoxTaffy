@@ -55,10 +55,12 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-
-// Quicksand и Source Sans нужны только здесь. Подключаются тегом: @import в стилях
-// компонента ронял всю страницу, если Google Fonts недоступны
-const FONTS = 'https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Source+Sans+Pro:wght@300;400;600;700&display=swap'
+// Эти два шрифта нужны только странице 404 и грузятся вместе с ней
+import '@fontsource/quicksand/400.css'
+import '@fontsource/quicksand/500.css'
+import '@fontsource/quicksand/600.css'
+import '@fontsource/quicksand/700.css'
+import '@fontsource/source-sans-pro/600.css'
 
 const random = (min, max) => Math.random() * (max - min) + min
 
@@ -117,9 +119,6 @@ function startVideo() {
 }
 
 onMounted(() => {
-  if (!document.querySelector(`link[href="${FONTS}"]`)) {
-    document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONTS }))
-  }
   later(2000, strike)
   puddles.value.forEach((_, index) => later(random(0, 2000), () => drip(index)))
 })

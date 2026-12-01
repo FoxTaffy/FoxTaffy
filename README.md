@@ -73,7 +73,7 @@ npm run build    # пишет в dist/, который на сервере от�
 
 ### Типографика
 
-- **Основной шрифт**: [Nunito](https://fonts.google.com/specimen/Nunito)
+- **Основной шрифт**: [Nunito](https://fonts.google.com/specimen/Nunito), лежит на самом сайте (пакеты `@fontsource`, подключаются в `src/main.js`)
 - **Размеры**: 400, 600, 700, 800
 - **Начертания**: Regular, Semi-Bold, Bold, Extra-Bold
 
