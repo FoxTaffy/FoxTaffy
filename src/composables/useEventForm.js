@@ -228,7 +228,7 @@ export function useEventForm(notify) {
       }
       const fresh = photos.value.filter(photo => photo.isNew)
       if (fresh.length) await furryApi.saveEventPhotos(saved.id, fresh)
-      fresh.forEach(photo => keep(photo.image_url, photo.thumbnail_url))
+      fresh.forEach(photo => keep(photo.image_url, photo.thumbnail_url, photo.medium_url))
 
       discardUploads()
       open.value = false
@@ -244,7 +244,8 @@ export function useEventForm(notify) {
 
   const photoUploads = (list) => list.flatMap(photo => [
     { path: photo.file_path, url: photo.image_url },
-    { path: photo.thumbnail_path, url: photo.thumbnail_url }
+    { path: photo.thumbnail_path, url: photo.thumbnail_url },
+    { path: photo.medium_path, url: photo.medium_url }
   ])
 
   async function dropFiles(files) {
@@ -276,7 +277,7 @@ export function useEventForm(notify) {
       lockFolder()
       const { results, failed } = await mediaApi.uploadEventPhotos(list, { photos_folder: folder.value }, (total) => { if (!stale()) progress.value = total })
       // Окно закрыли или открыли другое событие, пока шла загрузка
-      if (stale()) return await dropFiles(photoUploads(results).map(file => file.path))
+      if (stale()) return await dropFiles(photoUploads(results).map(file => file.path).filter(Boolean))
       photoUploads(results).forEach(trackUpload)
       photos.value = [...photos.value, ...results.map(result => ({ ...result, isNew: true }))]
       if (results.length) notify(`Загружено фото: ${results.length}. Они сохранятся вместе с мероприятием`, 'success')
@@ -294,7 +295,7 @@ export function useEventForm(notify) {
   function removePhoto(photo) {
     photos.value = photos.value.filter(item => item !== photo)
     if (photo.id) removedPhotoIds.value = [...removedPhotoIds.value, photo.id]
-    else dropFiles([photo.file_path, photo.thumbnail_path].filter(Boolean))
+    else dropFiles([photo.file_path, photo.thumbnail_path, photo.medium_path].filter(Boolean))
   }
 
   // Закрытие без сохранения: загруженные, но не записанные файлы удаляем из хранилища

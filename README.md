@@ -36,7 +36,7 @@ npm run build    # пишет в dist/, который на сервере от�
 ## 🏗️ Архитектура проекта
 
 ```
-├── api/            # upload-api: вход в админку, запись в БД, загрузка файлов, превью и sitemap
+├── api/            # upload-api: session, adminDb, uploads, seo; index.js собирает их вместе
 ├── config/         # мета-теги постоянных страниц и их сборка
 ├── db/init/        # роли и схема PostgreSQL (пустая база)
 ├── db/migrations/  # повторяемые изменения, deploy.sh прогоняет все
@@ -45,12 +45,12 @@ npm run build    # пишет в dist/, который на сервере от�
 ├── public/         # статические файлы
 ├── src/
 │   ├── api/        # client, events, gallery, media, bloomly
-│   ├── components/ # Base/ (главная), admin/, events/, Gallery/, ui/
+│   ├── components/ # Base/ (главная), felix/, taffy/, story/ (их общий каркас), layout/, admin/, events/, Gallery/, ui/
 │   ├── composables/
 │   ├── config/     # иконки и навигация
 │   ├── data/       # тексты страниц /taffy и /felix
 │   ├── utils/
-│   ├── Base.css    # общие классы
+│   ├── styles/     # общие стили по разделам; порядок задаёт styles/index.css
 │   └── style.css   # токены и базовый слой
 └── tests/
 ```

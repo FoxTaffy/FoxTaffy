@@ -1,5 +1,5 @@
 import { select, adminDb, insert, update, remove, idList } from './client.js'
-import { isReservedFolder, isUpcoming, safeHttpUrl, slugify } from '../utils/eventUtils.js'
+import { isReservedFolder, safeHttpUrl, slugify } from '../utils/eventUtils.js'
 
 // cons_public скрывает неопубликованные обзоры в самой базе. Админка читает таблицу через прокси.
 const read = (table, params, admin) => {
@@ -102,21 +102,6 @@ export const eventsApi = {
   getEventById: (id, { admin = false } = {}) => readOne('cons', { select: '*', id: `eq.${id}` }, admin),
   getEventBySlug: (slug, { admin = false } = {}) => readOne('cons', { select: '*', slug: `eq.${slug}` }, admin),
 
-  async getEventsStats() {
-    const events = await read('cons', { select: 'event_date,event_end_date,my_rating,total_spent,attendees_count' })
-    const rated = events.filter(event => event.my_rating)
-    const sum = (list, field) => list.reduce((total, event) => total + (Number(event[field]) || 0), 0)
-    const upcoming = events.filter(isUpcoming).length
-    return {
-      total: events.length,
-      upcoming,
-      completed: events.length - upcoming,
-      totalSpent: sum(events, 'total_spent'),
-      averageRating: rated.length ? sum(rated, 'my_rating') / rated.length : 0,
-      totalAttendees: sum(events, 'attendees_count')
-    }
-  },
-
   async createEvent(data) {
     const event = cleanEvent(data)
     event.slug = await freeSlug(event.slug)
@@ -152,7 +137,7 @@ export const eventsApi = {
       // Папкой могут пользоваться несколько мероприятий (старые записи) или общие загрузки
       if (folder && !isReservedFolder(folder) && !(await readOne('cons', { select: 'id', photos_folder: `eq.${folder}` }, true))) {
         const { mediaApi } = await import('./media.js')
-        await mediaApi.deleteEventFiles({ ...event, photos_folder: folder })
+        await mediaApi.deleteEventFiles(folder)
       }
     } catch (error) {
       console.error('Файлы мероприятия не удалены:', error)
@@ -229,8 +214,10 @@ export const eventsApi = {
         con_id: eventId,
         image_url: photo.image_url,
         thumbnail_url: photo.thumbnail_url || photo.image_url,
+        medium_url: photo.medium_url || null,
         file_path: photo.file_path || null,
         thumbnail_path: photo.thumbnail_path || null,
+        medium_path: photo.medium_path || null,
         file_size: photo.file_size || null,
         file_name: photo.file_name || null,
         caption: photo.caption || null,
@@ -246,7 +233,7 @@ export const eventsApi = {
     if (!photo) throw new Error('Фотография не найдена')
     await remove('con_photos', { id: `eq.${photoId}` })
 
-    const paths = [photo.file_path, photo.thumbnail_path].filter(Boolean)
+    const paths = [photo.file_path, photo.thumbnail_path, photo.medium_path].filter(Boolean)
     if (paths.length) {
       try {
         const { mediaApi } = await import('./media.js')

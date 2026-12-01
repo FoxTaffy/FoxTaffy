@@ -98,7 +98,7 @@
             </div>
             <div class="mosaic is-featured photo-wall">
               <button v-for="(photo, index) in wallPhotos" :key="photo.id" type="button" class="tile" :aria-label="photo.caption || `Фото ${index + 1}`" @click="openPhotoAtIndex(index)">
-                <img :src="index === 0 ? photo.image_url : photo.thumbnail_url || photo.image_url" alt="" loading="lazy">
+                <img :src="index === 0 ? photo.medium_url || photo.image_url : photo.thumbnail_url || photo.image_url" alt="" loading="lazy">
               </button>
               <button v-if="photos.length > wallPhotos.length" type="button" class="tile tile-more" @click="openPhotoGallery">+{{ photos.length - wallPhotos.length }}</button>
             </div>

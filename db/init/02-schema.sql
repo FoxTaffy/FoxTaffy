@@ -152,6 +152,8 @@ CREATE TABLE con_photos (
     created_at      timestamptz NOT NULL DEFAULT now(),
     image_url       text        NOT NULL,
     thumbnail_url   text,
+    medium_url      text,       -- копия до 1600px для крупной плитки
+    medium_path     text,
     caption         text,
     is_featured     boolean     NOT NULL DEFAULT false,
     display_order   integer     NOT NULL DEFAULT 0,
