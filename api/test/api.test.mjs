@@ -84,3 +84,13 @@ test('страница мероприятия получает своё прев
   assert.equal((await fetch(`${BASE}/seo/events/missing`)).status, 404)
   assert.match(await (await fetch(`${BASE}/seo/sitemap.xml`)).text(), /events\/fest<\/loc><lastmod>2026-01-02/)
 })
+
+test('загруженное видно в списке и удаляется, чужие пути не принимаются', async () => {
+  const { cookie } = await login('secret')
+  const call = (url, options = {}) => fetch(`${BASE}${url}`, { ...options, headers: { Cookie: cookie, 'Content-Type': 'application/json' } })
+  await upload(cookie, 'list/a.png')
+  assert.deepEqual((await (await call('/upload/gallery/list?prefix=list/')).json()).map(file => file.name), ['a.png'])
+  assert.equal((await call('/upload/gallery', { method: 'DELETE', body: JSON.stringify({ path: '../index.html' }) })).status, 400)
+  assert.equal((await call('/upload/gallery', { method: 'DELETE', body: JSON.stringify({ paths: ['list/a.png'] }) })).status, 200)
+  assert.deepEqual(await (await call('/upload/gallery/list?prefix=list/')).json(), [])
+})
