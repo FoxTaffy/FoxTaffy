@@ -105,7 +105,7 @@
 </template>
 
 <script>
-import ReferenceSFW from '@/assets/Ref/Reference.png';
+import ReferenceSFW from '@/assets/Ref/Reference.webp';
 import { setScrollLock } from '@/utils/scrollLock.js'
 import avatarImage from '@/assets/Image/Avatar.jpg'
 import StoryTeaser from '@/components/ui/StoryTeaser.vue'

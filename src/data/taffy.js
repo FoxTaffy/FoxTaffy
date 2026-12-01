@@ -1,5 +1,5 @@
 import { storageUrl } from '@/utils/storage'
-import finalReference from '@/assets/Ref/Reference.png'
+import finalReference from '@/assets/Ref/Reference.webp'
 import fursuitPhoto from '@/assets/fursuit/fursuit2.jpg'
 
 const MAIN_BUCKET_URL = storageUrl('main', 'Taffy/')
@@ -50,7 +50,7 @@ export const steps = [
   {
     year: '2021',
     version: 'Упрощение палитры',
-    artwork: `${MAIN_BUCKET_URL}1000018849.jpg`,
+    artwork: `${MAIN_BUCKET_URL}1000018849.webp`,
     changes: [
       'Упрощена цветовая палитра',
       'Улучшена читаемость персонажа',
@@ -116,7 +116,7 @@ export const steps = [
 
 // Показываем, пока в БД нет артов с Taffy
 export const FALLBACK_ARTS = [
-  { file: '1000018849.jpg', title: 'Зимний патруль', artist_name: 'MAFI-Maken' },
+  { file: '1000018849.webp', title: 'Зимний патруль', artist_name: 'MAFI-Maken' },
   { file: '1000018852.jpg', title: 'Огни и снег', artist_name: 'FluffyWolfy' },
   { file: '1000018853.jpg', title: 'Акварель в худи', artist_name: 'Katafalk' },
   { file: '1000018854.jpg', title: 'Карандашный скетч', artist_name: '' }

@@ -88,8 +88,8 @@
 import { ref, reactive, computed, onBeforeUnmount } from 'vue';
 import { useNotifications } from '@/composables/useNotifications';
 import { useNsfwToggle } from '@/composables/useNsfwToggle';
-import ReferenceSFW from '@/assets/Ref/Reference.png';
-import ReferenceNSFW from '@/assets/Ref/Reference_NSFW.png';
+import ReferenceSFW from '@/assets/Ref/Reference.webp';
+import ReferenceNSFW from '@/assets/Ref/Reference_NSFW.webp';
 
 export default {
   name: 'FoxTaffyReference',
