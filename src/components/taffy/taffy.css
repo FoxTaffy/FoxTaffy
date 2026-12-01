@@ -1,0 +1,83 @@
+/* Только /taffy: оформление, общее для нескольких разделов */
+.story-page.taffy {
+  --c-orange: var(--accent-orange);
+  --c-green: var(--accent-green);
+  --c-mint: #3ddc97;
+  position: relative;
+  color: var(--text-light);
+  background: var(--bg-darker);
+  overflow-x: clip;
+}
+.taffy .grad-text {
+  background: linear-gradient(95deg, var(--c-orange), #ffc05a 45%, var(--c-mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.taffy .eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c-orange);
+  font-weight: 600;
+}
+.taffy .btn-ghost:hover {
+  background: var(--surface-glass-hover);
+  border-color: rgb(var(--accent-orange-rgb) / 0.5);
+}
+.taffy .hero {
+  position: relative;
+  min-height: calc(100svh - 4.4rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 0 1.5rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(1100px 700px at 18% 30%, rgb(var(--accent-orange-rgb) / 0.2), transparent 62%), radial-gradient(900px 600px at 95% 75%, rgb(61 220 151 / 0.16), transparent 62%), var(--bg-darker);
+}
+.taffy .hero-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  z-index: -1;
+  transition: transform 0.6s var(--ease-out);
+  will-change: transform;
+}
+.taffy .hero-glow-a {
+  width: 520px;
+  height: 520px;
+  top: 8%;
+  left: 52%;
+  background: rgb(var(--accent-orange-rgb) / 0.45);
+}
+.taffy .hero-glow-b {
+  width: 460px;
+  height: 460px;
+  bottom: 0;
+  left: 6%;
+  background: rgb(61 220 151 / 0.3);
+}
+.taffy .hero-word {
+  position: absolute;
+  left: 50%;
+  top: 1.5rem;
+  transform: translateX(-50%);
+  z-index: -1;
+  font-size: clamp(9rem, 31vw, 29rem);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(var(--white-rgb) / 0.06);
+  user-select: none;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .taffy .strip-track img {
+    width: 96px;
+    height: 96px;
+  }
+}

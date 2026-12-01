@@ -37,10 +37,10 @@
         v-for="(event, index) in mainEvents"
         :key="event.id"
         class="ev-card card-lazy"
-        :class="[getCardClass(event), { 'is-locked': !hasReview(event) && !isUpcoming(event), 'card-visible': visibleCards.has('main-' + index) }]"
+        :class="[phaseClass(event), { 'is-locked': isLocked(event), 'card-visible': visibleCards.has('main-' + index) }]"
         :style="{ '--i': index }"
         :data-card-id="'main-' + index"
-        :tabindex="!hasReview(event) && !isUpcoming(event) && !isAdminMode ? -1 : 0"
+        :tabindex="isLocked(event) && !isAdminMode ? -1 : 0"
         @click="openEvent(event)"
         @keydown.enter.self="openEvent(event)"
       >
@@ -48,7 +48,7 @@
         <div class="ev-media">
           <div class="ev-shimmer"></div>
           <img
-            :src="getImageUrl(event)"
+            :src="cover(event)"
             :alt="event.name"
             :class="{ loaded: imgLoaded[event.id] }"
             :data-eid="event.id"
@@ -60,23 +60,23 @@
           <div class="ev-shade"></div>
 
           <div class="ev-date">
-            <b>{{ getDay(event.event_date) }}</b>
-            <span>{{ getMonth(event.event_date) }}</span>
-            <small>{{ getYear(event.event_date) }}</small>
+            <b>{{ dateParts(event.event_date).day }}</b>
+            <span>{{ dateParts(event.event_date).month }}</span>
+            <small>{{ dateParts(event.event_date).year }}</small>
           </div>
 
-          <div class="ev-status" :class="getStatusClass(event)">
-            <span class="ev-dot"></span>{{ getStatusText(event) }}
+          <div class="ev-status" :class="phaseClass(event)">
+            <span class="ev-dot"></span>{{ participationLabel(event) }}
           </div>
 
           <div v-if="event.attendance_status" class="ev-badges">
             <span
-              v-for="status in parseAttendanceStatuses(event.attendance_status).slice(0, 2)"
+              v-for="status in statuses(event)"
               :key="status"
               class="ev-badge"
               :class="'status-' + status"
             >
-              <i :class="getAttendanceIcon(status)"></i>{{ getAttendanceLabel(status) }}
+              <i :class="ATTENDANCE[status].icon"></i>{{ ATTENDANCE[status].label }}
             </span>
           </div>
         </div>
@@ -86,11 +86,11 @@
           <h3 class="ev-title">{{ event.name }}</h3>
 
           <div class="ev-meta">
-            <span class="ev-chip"><i class="fas fa-map-marker-alt"></i>{{ getLocation(event) }}</span>
+            <span class="ev-chip"><i class="fas fa-map-marker-alt"></i>{{ location(event) }}</span>
             <span v-if="event.attendees_count" class="ev-chip"><i class="fas fa-users"></i>{{ event.attendees_count }}+</span>
           </div>
 
-          <p class="ev-desc">{{ getDescription(event) }}</p>
+          <p class="ev-desc">{{ description(event) }}</p>
 
           <div v-if="event.con_features && event.con_features.length > 0" class="ev-tags">
             <span
@@ -107,16 +107,16 @@
             <template v-if="isUpcoming(event)">
               <div class="ev-count">
                 <span class="ev-count-text">
-                  <i class="fas fa-clock"></i><template v-if="isFuture(event)">через <b>{{ getTimeLeft(event) }}</b></template><b v-else>идёт сейчас</b>
+                  <i class="fas fa-clock"></i><template v-if="daysUntil(event) > 0">через <b>{{ timeLeft(event) }}</b></template><b v-else>идёт сейчас</b>
                 </span>
-                <span class="ev-bar"><span class="ev-bar-fill" :style="{ width: getProgress(event) + '%' }"></span></span>
+                <span class="ev-bar"><span class="ev-bar-fill" :style="{ width: countdownProgress(event) + '%' }"></span></span>
               </div>
             </template>
 
             <template v-else>
               <div class="ev-done">
-                <span v-if="getOverallRating(event) > 0" class="ev-rating">
-                  <StarRating :rating="getOverallRating(event)" size="small" :show-value="false" />
+                <span v-if="overallRating(event) > 0" class="ev-rating">
+                  <StarRating :rating="overallRating(event)" size="small" :show-value="false" />
                 </span>
 
                 <span v-if="event.photoPreviews && event.photoPreviews.length > 0" class="ev-stack">
@@ -128,14 +128,14 @@
                   <span v-if="event.photos_count > 3" class="ev-thumb is-more">+{{ event.photos_count - 3 }}</span>
                 </span>
                 <span v-else-if="event.photos_count" class="ev-photos">
-                  <i class="fas fa-images"></i>{{ event.photos_count }} {{ pluralizePhotos(event.photos_count) }}
+                  <i class="fas fa-images"></i>{{ event.photos_count }} {{ photosWord(event.photos_count) }}
                 </span>
 
                 <span v-if="!hasReview(event)" class="ev-note">Обзор ещё не написан</span>
               </div>
             </template>
 
-            <span v-if="!hasReview(event) && !isUpcoming(event)" class="ev-go is-locked"><i class="fas fa-lock"></i></span>
+            <span v-if="isLocked(event)" class="ev-go is-locked"><i class="fas fa-lock"></i></span>
             <span v-else class="ev-go"><i class="fas fa-arrow-right"></i></span>
           </div>
         </div>
@@ -155,7 +155,7 @@
         <div class="ev-media">
           <div class="ev-shimmer"></div>
           <img
-            :src="getImageUrl(thirdEvent)"
+            :src="cover(thirdEvent)"
             alt=""
             :class="{ loaded: imgLoaded[thirdEvent.id] }"
             :data-eid="thirdEvent.id"
@@ -170,9 +170,9 @@
         <div class="ev-body ev-body-ghost" aria-hidden="true">
           <h3 class="ev-title">{{ thirdEvent.name }}</h3>
           <div class="ev-meta">
-            <span class="ev-chip"><i class="fas fa-map-marker-alt"></i>{{ getLocation(thirdEvent) }}</span>
+            <span class="ev-chip"><i class="fas fa-map-marker-alt"></i>{{ location(thirdEvent) }}</span>
           </div>
-          <p class="ev-desc">{{ getDescription(thirdEvent) }}</p>
+          <p class="ev-desc">{{ description(thirdEvent) }}</p>
         </div>
 
         <div class="ev-more-cta">
@@ -190,357 +190,134 @@
   </div>
 </template>
 
-<script>
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { furryApi } from '@/api'
 import {
-  ATTENDANCE, countdownProgress, dateParts, daysUntil, eventDescription, isReviewMissing,
-  isUpcoming as isEventUpcoming, overallRating, parseAttendance, participationLabel
+  ATTENDANCE, countdownProgress, dateParts, daysUntil, eventDescription, eventImage, isReviewMissing,
+  isUpcoming, overallRating, parseAttendance, participationLabel
 } from '@/utils/eventUtils.js'
 import { pluralize } from '@/utils/format.js'
 import { getAdminSession } from '@/utils/adminAuth.js'
 import StarRating from '@/components/ui/StarRating.vue'
 
-export default {
-  name: 'EventsSection',
-  components: {
-    StarRating
-  },
-  
-  data() {
-    return {
-      loading: true,
-      error: null,
-      events: [],
-      stats: {
-        total: 0,
-        upcoming: 0,
-        completed: 0
-      },
-      isAdminMode: false,
-      visibleCards: new Set(),
-      imgLoaded: {}
-    }
-  },
-  
-  computed: {
-    // Первые 2 события для основных карточек
-    mainEvents() {
-      
-      // Ближайшие предстоящие
-      const upcoming = this.events
-        .filter(e => isEventUpcoming(e))
-        .sort((a, b) => new Date(a.event_date) - new Date(b.event_date))
-      
-      // Последние завершённые
-      const completed = this.events
-        .filter(e => !isEventUpcoming(e))
-        .sort((a, b) => new Date(b.event_date) - new Date(a.event_date))
-      
-      // Берём по одному из каждой категории
-      const result = []
-      if (upcoming.length > 0) result.push(upcoming[0])
-      if (completed.length > 0) result.push(completed[0])
-      
-      // Если недостаточно, добавляем ещё
-      if (result.length < 2) {
-        const remaining = [...upcoming.slice(1), ...completed.slice(1)]
-        while (result.length < 2 && remaining.length > 0) {
-          const next = remaining.shift()
-          if (!result.find(e => e.id === next.id)) {
-            result.push(next)
-          }
-        }
-      }
-      
-      return result.slice(0, 2)
-    },
-    
-    // Третье событие для заблюренной карточки
-    thirdEvent() {
-      const usedIds = this.mainEvents.map(e => e.id)
-      return this.events.find(e => !usedIds.includes(e.id)) || null
-    }
-  },
-  
-  async mounted() {
-    this.checkAdminMode()
-    await this.loadData()
-  },
+const router = useRouter()
+const loading = ref(true)
+const error = ref(null)
+const events = ref([])
+const isAdminMode = ref(false)
 
-  beforeUnmount() {
-    if (this._cardsObserver) {
-      this._cardsObserver.disconnect()
-    }
-  },
-  
-  methods: {
-    // =================== ЗАГРУЗКА ДАННЫХ ===================
-    async loadData() {
-      try {
-        this.loading = true
-        this.error = null
-        
-        
-        const [eventsData, statsData] = await Promise.allSettled([
-          furryApi.getEvents({ 
-            status: 'all',
-            limit: 0,
-            sort: 'date_desc'
-          }),
-          furryApi.getEventsStats()
-        ])
-        
-        // Обработка событий
-        if (eventsData.status === 'fulfilled') {
-          this.events = eventsData.value || []
+const stats = computed(() => {
+  const upcoming = events.value.filter(isUpcoming).length
+  return { total: events.value.length, upcoming, completed: events.value.length - upcoming }
+})
 
-          // Загружаем превью фотографий для событий
-          await this.loadEventPhotoPreviews()
-        } else {
-          console.warn('⚠️ События не загружены:', eventsData.reason)
-          this.events = []
-        }
+// Две основные карточки: ближайшее предстоящее и последнее прошедшее, при нехватке — следующие по очереди
+const mainEvents = computed(() => {
+  const byDate = (a, b) => new Date(a.event_date) - new Date(b.event_date)
+  const [next, ...laterOnes] = events.value.filter(isUpcoming).sort(byDate)
+  const [last, ...earlier] = events.value.filter(event => !isUpcoming(event)).sort((a, b) => byDate(b, a))
+  return [next, last, ...laterOnes, ...earlier].filter(Boolean).slice(0, 2)
+})
+// Размытая карточка «Показать ещё»
+const thirdEvent = computed(() => events.value.find(event => !mainEvents.value.some(main => main.id === event.id)) || null)
 
-        // Обработка статистики
-        if (statsData.status === 'fulfilled') {
-          this.stats = {
-            total: statsData.value?.total || 0,
-            upcoming: statsData.value?.upcoming || 0,
-            completed: statsData.value?.completed || 0
-          }
-        } else {
-          this.calculateStats()
-        }
-        
-        if (this.events.length === 0) {
-          this.error = eventsData.status === 'rejected'
-            ? 'Не удалось загрузить мероприятия'
-            : 'Мероприятия пока не добавлены'
-        }
-        
-      } catch (error) {
-        console.error('❌ Ошибка загрузки:', error)
-        this.error = 'Не удалось загрузить мероприятия'
-        
-      } finally {
-        this.loading = false
-        this.$nextTick(() => this.setupCardAnimations())
-      }
-    },
-    
-    calculateStats() {
-      if (this.events.length === 0) return
+async function withPhotoPreviews(list) {
+  if (!list.length) return list
+  const photos = await furryApi.getPhotosForEvents(list.map(event => event.id), 5)
+  return list.map(event => ({ ...event, photoPreviews: photos.filter(photo => photo.con_id === event.id).slice(0, 5) }))
+}
 
-      this.stats = {
-        total: this.events.length,
-        upcoming: this.events.filter(e => isEventUpcoming(e)).length,
-        completed: this.events.filter(e => !isEventUpcoming(e)).length
-      }
-    },
-
-    // Загрузка превью фотографий для событий
-    async loadEventPhotoPreviews() {
-      try {
-        // Получаем ID всех событий
-        const eventIds = this.events.map(e => e.id).filter(Boolean)
-        if (eventIds.length === 0) return
-
-
-        // Загружаем фотографии для всех событий одним запросом
-        const photos = await furryApi.getPhotosForEvents(eventIds, 5) // 5 фотографий на событие
-
-        // Группируем фотографии по событиям
-        const photosByEvent = {}
-        photos.forEach(photo => {
-          if (!photosByEvent[photo.con_id]) {
-            photosByEvent[photo.con_id] = []
-          }
-          if (photosByEvent[photo.con_id].length < 5) {
-            photosByEvent[photo.con_id].push(photo)
-          }
-        })
-
-        // Добавляем фотографии к событиям
-        this.events = this.events.map(event => ({
-          ...event,
-          photoPreviews: photosByEvent[event.id] || []
-        }))
-
-      } catch (error) {
-        console.warn('⚠️ Не удалось загрузить превью фотографий:', error)
-      }
-    },
-
-    checkAdminMode() {
-      getAdminSession().then(isAdmin => {
-        this.isAdminMode = isAdmin
-      }).catch(() => {
-        this.isAdminMode = false
-      })
-    },
-
-    // =================== УТИЛИТЫ ===================
-    isUpcoming(event) {
-      return isEventUpcoming(event)
-    },
-
-    // Предстоящие не блокируются: обзора у них ещё не может быть
-    hasReview(event) {
-      return !isReviewMissing(event)
-    },
-
-    getOverallRating: overallRating,
-
-    pluralizePhotos: (count) => pluralize(count, ['фотография', 'фотографии', 'фотографий']),
-
-    isFuture(event) {
-      return daysUntil(event) > 0
-    },
-
-    getCardClass(event) {
-      return this.isUpcoming(event) ? 'upcoming' : 'completed'
-    },
-
-    getStatusClass(event) {
-      return this.isUpcoming(event) ? 'upcoming' : 'completed'
-    },
-    
-    getStatusText: participationLabel,
-
-    // =================== ДАТЫ ===================
-    getMonth: (value) => dateParts(value).month,
-    getDay: (value) => dateParts(value).day,
-    getYear: (value) => dateParts(value).year,
-
-    getTimeLeft(event) {
-      const days = daysUntil(event)
-      return `${days} ${pluralize(days, ['день', 'дня', 'дней'])}`
-    },
-
-    getProgress: (event) => countdownProgress(event),
-
-    // =================== КОНТЕНТ ===================
-    getLocation(event) {
-      return event.city || event.location || 'Место уточняется'
-    },
-    
-    getDescription: (event) => eventDescription(event, 120),
-
-    // =================== ИЗОБРАЖЕНИЯ ===================
-    getImageUrl(event) {
-      // Приоритет: logo_url (аватарка) -> avatar_url -> image_url
-      // Баннеры (banner_url, meta_image) используются только в детальной странице
-      const urls = [event.logo_url, event.avatar_url, event.image_url]
-
-      for (const url of urls) {
-        if (url && this.isValidUrl(url)) {
-          return url
-        }
-      }
-      
-      // Используем SVG placeholder вместо via.placeholder.com
-      const color = this.isUpcoming(event) ? '4caf50' : 'ff7b25'
-      const name = event.name?.slice(0, 8) || 'Event'
-      return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect width='400' height='250' fill='%23${color}'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='24' fill='%23ffffff'%3E${encodeURIComponent(name)}%3C/text%3E%3C/svg%3E`
-    },
-    
-    isValidUrl(url) {
-      return url && typeof url === 'string' && (
-        url.startsWith('http') || 
-        url.startsWith('https') ||
-        url.startsWith('/')
-      )
-    },
-    
-    onImageLoad(id) {
-      if (!this.imgLoaded[id]) {
-        this.imgLoaded = { ...this.imgLoaded, [id]: true }
-      }
-    },
-
-    onImageError(event, id) {
-      // Один раз подменяем битую картинку заглушкой; её load снимет шиммер
-      if (event.target.dataset.failed) {
-        this.onImageLoad(id)
-        return
-      }
-      event.target.dataset.failed = '1'
-      event.target.src ="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect width='400' height='250' fill='%232a2a2a'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='24' fill='%23ff7b25'%3EEvent%3C/text%3E%3C/svg%3E"
-    },
-    
-    // =================== НАВИГАЦИЯ ===================
-    openEvent(event) {
-      // Блокируем переход для прошедших событий без обзора (кроме админа)
-      if (!this.isAdminMode && !this.hasReview(event) && !this.isUpcoming(event)) {
-        return
-      }
-
-      if (event.slug) {
-        this.$router.push(`/events/${event.slug}`)
-      } else if (event.id) {
-        // Fallback на ID если нет slug
-        this.$router.push(`/events/${event.id}`)
-      } else {
-        this.showAllEvents()
-      }
-    },
-    
-    showAllEvents() {
-      this.$router.push('/events')
-    },
-
-    // =================== СТАТУСЫ УЧАСТИЯ ===================
-    parseAttendanceStatuses: parseAttendance,
-
-    // =================== ЛЕНИВАЯ ЗАГРУЗКА КАРТОЧЕК ===================
-    setupCardAnimations() {
-      // Сбрасываем старый observer и видимые карточки
-      if (this._cardsObserver) {
-        this._cardsObserver.disconnect()
-        this._cardsObserver = null
-      }
-      this.visibleCards = new Set()
-
-      if (typeof IntersectionObserver === 'undefined') {
-        // Fallback: показываем все сразу
-        this.visibleCards = new Set(['main-0', 'main-1', 'more'])
-        return
-      }
-
-      const options = {
-        root: null,
-        rootMargin: '0px 0px -40px 0px',
-        threshold: 0.08
-      }
-
-      this._cardsObserver = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.dataset.cardId
-            if (id) {
-              this.visibleCards = new Set([...this.visibleCards, id])
-              this._cardsObserver.unobserve(entry.target)
-            }
-          }
-        })
-      }, options)
-
-      const grid = this.$refs.eventsGrid
-      if (!grid) return
-
-      // Картинки из кэша могут догрузиться до подписки на load
-      grid.querySelectorAll('img[data-eid]').forEach((img) => {
-        if (img.complete && img.naturalWidth > 0) this.onImageLoad(img.dataset.eid)
-      })
-
-      const cards = grid.querySelectorAll('.card-lazy')
-      cards.forEach((card) => this._cardsObserver.observe(card))
-    },
-
-    getAttendanceIcon: (status) => ATTENDANCE[status]?.icon || 'fas fa-question',
-    getAttendanceLabel: (status) => ATTENDANCE[status]?.label || status
+async function loadData() {
+  loading.value = true
+  error.value = null
+  try {
+    const list = await furryApi.getEvents({ status: 'all', limit: 0, sort: 'date_desc' })
+    // Без превью фотографий блок всё равно показывается
+    events.value = await withPhotoPreviews(list).catch(reason => {
+      console.warn('Не удалось загрузить превью фотографий:', reason)
+      return list
+    })
+    if (!list.length) error.value = 'Мероприятия пока не добавлены'
+  } catch (reason) {
+    console.error('Ошибка загрузки мероприятий:', reason)
+    error.value = 'Не удалось загрузить мероприятия'
+  } finally {
+    loading.value = false
+    await nextTick()
+    revealCards()
   }
 }
+
+// ── Содержимое карточек ──
+// Предстоящие не блокируются: обзора у них ещё не может быть
+const hasReview = (event) => !isReviewMissing(event)
+const isLocked = (event) => !hasReview(event) && !isUpcoming(event)
+const phaseClass = (event) => (isUpcoming(event) ? 'upcoming' : 'completed')
+const location = (event) => event.city || event.location || 'Место уточняется'
+const description = (event) => eventDescription(event, 120)
+const statuses = (event) => parseAttendance(event.attendance_status).slice(0, 2)
+const timeLeft = (event) => {
+  const days = daysUntil(event)
+  return `${days} ${pluralize(days, ['день', 'дня', 'дней'])}`
+}
+const photosWord = (count) => pluralize(count, ['фотография', 'фотографии', 'фотографий'])
+
+// ── Обложки ──
+const placeholder = (label, background, color) =>
+  `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect width='400' height='250' fill='%23${background}'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='24' fill='%23${color}'%3E${encodeURIComponent(label)}%3C/text%3E%3C/svg%3E`
+
+// Баннер (meta_image) только на странице мероприятия, здесь — логотип
+const cover = (event) =>
+  eventImage(event) || placeholder(event.name?.slice(0, 8) || 'Event', isUpcoming(event) ? '4caf50' : 'ff7b25', 'ffffff')
+
+const imgLoaded = ref({})
+const onImageLoad = (id) => { imgLoaded.value[id] = true }
+// Один раз подменяем битую картинку заглушкой; её load снимет шиммер
+function onImageError(e, id) {
+  if (e.target.dataset.failed) return onImageLoad(id)
+  e.target.dataset.failed = '1'
+  e.target.src = placeholder('Event', '2a2a2a', 'ff7b25')
+}
+
+// ── Переходы ──
+const showAllEvents = () => router.push('/events')
+function openEvent(event) {
+  // Прошедшее без обзора открывает только администратор
+  if (!isAdminMode.value && isLocked(event)) return
+  router.push(`/events/${event.slug || event.id}`)
+}
+
+// ── Появление карточек при прокрутке ──
+const eventsGrid = ref(null)
+const visibleCards = ref(new Set())
+let observer = null
+
+function revealCards() {
+  observer?.disconnect()
+  visibleCards.value = new Set()
+  const grid = eventsGrid.value
+  if (!grid) return
+
+  observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return
+    visibleCards.value.add(entry.target.dataset.cardId)
+    observer.unobserve(entry.target)
+  }), { rootMargin: '0px 0px -40px 0px', threshold: 0.08 })
+
+  // Картинки из кэша могут догрузиться до подписки на load
+  grid.querySelectorAll('img[data-eid]').forEach(img => {
+    if (img.complete && img.naturalWidth > 0) onImageLoad(img.dataset.eid)
+  })
+  grid.querySelectorAll('.card-lazy').forEach(card => observer.observe(card))
+}
+
+onMounted(() => {
+  getAdminSession().then(value => { isAdminMode.value = value })
+  loadData()
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <style scoped>

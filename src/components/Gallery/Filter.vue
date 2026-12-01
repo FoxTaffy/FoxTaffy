@@ -20,131 +20,40 @@
     </div>
 
     <!-- Основные фильтры -->
-    <div class="filters-row">
+    <div ref="filtersRow" class="filters-row">
       
-      <!-- Фильтр по тегам -->
-      <div class="filter-dropdown" ref="tagsRef">
-        <button 
-          class="filter-btn" 
-          @click="toggleDropdown('tags')"
-          :class="{ active: selectedTags.length > 0 }"
+      <!-- Теги, художники, персонажи: один и тот же список с галочками -->
+      <div v-for="group in groups" :key="group.id" class="filter-dropdown">
+        <button
+          class="filter-btn"
+          @click="toggleDropdown(group.id)"
+          :class="{ active: group.selected.length > 0 }"
         >
-          <i class="fas fa-tags"></i>
-          <span>Теги</span>
-          <span v-if="selectedTags.length > 0" class="filter-count">{{ selectedTags.length }}</span>
-          <span class="filter-chevron" :class="{ rotated: showDropdowns.tags }"><i class="fas fa-chevron-down"></i></span>
+          <i :class="group.icon"></i>
+          <span>{{ group.label }}</span>
+          <span v-if="group.selected.length > 0" class="filter-count">{{ group.selected.length }}</span>
+          <span class="filter-chevron" :class="{ rotated: openDropdown === group.id }"><i class="fas fa-chevron-down"></i></span>
         </button>
-        
-        <Transition name="ft-dropdown">
-          <div v-if="showDropdowns.tags" class="dropdown-content">
-            <div class="dropdown-header">
-              <span>Выберите теги</span>
-              <button @click="clearTags" class="clear-btn">Очистить</button>
-            </div>
-            <div class="dropdown-list">
-              <label
-                v-for="tag in availableTags"
-                :key="tag.id"
-                class="dropdown-item"
-              >
-                <input
-                  type="checkbox"
-                  :value="tag.name"
-                  :checked="selectedTags.includes(tag.name)"
-                  @change="handleTagChange($event, tag.name)"
-                >
-                <div class="tag-color"></div>
-                <span class="item-name">{{ tag.name }}</span>
-                <span class="item-count">({{ tag.count || 0 }})</span>
-              </label>
-            </div>
-          </div>
-        </Transition>
-      </div>
 
-      <!-- Фильтр по художникам -->
-      <div class="filter-dropdown" ref="artistsRef">
-        <button 
-          class="filter-btn" 
-          @click="toggleDropdown('artists')"
-          :class="{ active: selectedArtists.length > 0 }"
-        >
-          <i class="fas fa-palette"></i>
-          <span>Художники</span>
-          <span v-if="selectedArtists.length > 0" class="filter-count">{{ selectedArtists.length }}</span>
-          <span class="filter-chevron" :class="{ rotated: showDropdowns.artists }"><i class="fas fa-chevron-down"></i></span>
-        </button>
-        
         <Transition name="ft-dropdown">
-          <div v-if="showDropdowns.artists" class="dropdown-content">
+          <div v-if="openDropdown === group.id" class="dropdown-content">
             <div class="dropdown-header">
-              <span>Выберите художников</span>
-              <button @click="clearArtists" class="clear-btn">Очистить</button>
+              <span>{{ group.title }}</span>
+              <button @click="group.change([])" class="clear-btn">Очистить</button>
             </div>
             <div class="dropdown-list">
-              <label
-                v-for="artist in availableArtists"
-                :key="artist.id"
-                class="dropdown-item"
-              >
+              <label v-for="item in group.items" :key="item.id" class="dropdown-item">
                 <input
                   type="checkbox"
-                  :value="artist.name"
-                  :checked="selectedArtists.includes(artist.name)"
-                  @change="handleArtistChange($event, artist.name)"
+                  :value="item.name"
+                  :checked="group.selected.includes(item.name)"
+                  @change="toggleValue(group, item.name, $event.target.checked)"
                 >
-                <img
-                  :src="artist.avatar_url || artistAvatar(artist.name, 32)"
-                  :alt="artist.name"
-                  class="item-avatar"
-                >
-                <span class="item-name">{{ artist.name }}</span>
-                <i v-if="artist.is_friend" class="fas fa-star friend-star"></i>
-                <span class="item-count">({{ artist.count || 0 }})</span>
-              </label>
-            </div>
-          </div>
-        </Transition>
-      </div>
-
-      <!-- Фильтр по персонажам -->
-      <div class="filter-dropdown" ref="charactersRef">
-        <button 
-          class="filter-btn" 
-          @click="toggleDropdown('characters')"
-          :class="{ active: selectedCharacters.length > 0 }"
-        >
-          <i class="fas fa-paw"></i>
-          <span>Персонажи</span>
-          <span v-if="selectedCharacters.length > 0" class="filter-count">{{ selectedCharacters.length }}</span>
-          <span class="filter-chevron" :class="{ rotated: showDropdowns.characters }"><i class="fas fa-chevron-down"></i></span>
-        </button>
-        
-        <Transition name="ft-dropdown">
-          <div v-if="showDropdowns.characters" class="dropdown-content">
-            <div class="dropdown-header">
-              <span>Выберите персонажей</span>
-              <button @click="clearCharacters" class="clear-btn">Очистить</button>
-            </div>
-            <div class="dropdown-list">
-              <label
-                v-for="character in availableCharacters"
-                :key="character.id"
-                class="dropdown-item"
-              >
-                <input
-                  type="checkbox"
-                  :value="character.name"
-                  :checked="selectedCharacters.includes(character.name)"
-                  @change="handleCharacterChange($event, character.name)"
-                >
-                <img
-                  :src="character.avatar_url || characterAvatar(character.name, 32)"
-                  :alt="character.name"
-                  class="item-avatar"
-                >
-                <span class="item-name">{{ character.name }}</span>
-                <span class="item-count">({{ character.count || 0 }})</span>
+                <div v-if="!group.avatar" class="tag-color"></div>
+                <img v-else :src="item.avatar_url || group.avatar(item.name, 32)" :alt="item.name" class="item-avatar">
+                <span class="item-name">{{ item.name }}</span>
+                <i v-if="item.is_friend" class="fas fa-star friend-star"></i>
+                <span class="item-count">({{ item.count || 0 }})</span>
               </label>
             </div>
           </div>
@@ -152,18 +61,18 @@
       </div>
 
       <!-- Сортировка -->
-      <div class="filter-dropdown" ref="sortRef">
+      <div class="filter-dropdown">
         <button 
           class="filter-btn" 
           @click="toggleDropdown('sort')"
         >
           <i class="fas fa-sort"></i>
           <span>{{ getSortLabel(currentSort) }}</span>
-          <span class="filter-chevron" :class="{ rotated: showDropdowns.sort }"><i class="fas fa-chevron-down"></i></span>
+          <span class="filter-chevron" :class="{ rotated: openDropdown === 'sort' }"><i class="fas fa-chevron-down"></i></span>
         </button>
         
         <Transition name="ft-dropdown">
-          <div v-if="showDropdowns.sort" class="dropdown-content">
+          <div v-if="openDropdown === 'sort'" class="dropdown-content">
             <div class="dropdown-header">
               <span>Сортировать по</span>
             </div>
@@ -210,41 +119,21 @@
           <button @click="clearSearch"><i class="fas fa-times"></i></button>
         </div>
         
-        <!-- Теги -->
-        <div 
-          v-for="tag in selectedTags" 
-          :key="'tag-' + tag" 
-          class="filter-pill tag-pill"
-          @click="removeTag(tag)"
-        >
-          <div class="tag-color"></div>
-          <span>{{ tag }}</span>
-          <button @click.stop="removeTag(tag)"><i class="fas fa-times"></i></button>
-        </div>
-        
-        <!-- Художники -->
-        <div 
-          v-for="artist in selectedArtists" 
-          :key="'artist-' + artist" 
-          class="filter-pill artist-pill"
-          @click="removeArtist(artist)"
-        >
-          <img :src="getArtistAvatar(artist)" :alt="artist" class="pill-avatar">
-          <span>{{ artist }}</span>
-          <button @click.stop="removeArtist(artist)"><i class="fas fa-times"></i></button>
-        </div>
-        
-        <!-- Персонажи -->
-        <div 
-          v-for="character in selectedCharacters" 
-          :key="'char-' + character" 
-          class="filter-pill character-pill"
-          @click="removeCharacter(character)"
-        >
-          <img :src="getCharacterAvatar(character)" :alt="character" class="pill-avatar">
-          <span>{{ character }}</span>
-          <button @click.stop="removeCharacter(character)"><i class="fas fa-times"></i></button>
-        </div>
+        <!-- Выбранные теги, художники и персонажи -->
+        <template v-for="group in groups" :key="group.id">
+          <div
+            v-for="name in group.selected"
+            :key="group.id + name"
+            class="filter-pill"
+            :class="group.pill"
+            @click="toggleValue(group, name, false)"
+          >
+            <div v-if="!group.avatar" class="tag-color"></div>
+            <img v-else :src="avatarOf(group, name)" :alt="name" class="pill-avatar">
+            <span>{{ name }}</span>
+            <button @click.stop="toggleValue(group, name, false)"><i class="fas fa-times"></i></button>
+          </div>
+        </template>
       </div>
     </div>
     </Transition>
@@ -253,18 +142,11 @@
 
 <script setup>
 import { artistAvatar, characterAvatar } from '@/utils/avatar'
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-// ============================================
-// ✅ КОНСТАНТЫ
-// ============================================
 const DEBOUNCE_DELAY = 300
 let searchTimeout = null
 
-// ============================================
-// ✅ ИСПРАВЛЕНО: УБРАНО ДУБЛИРОВАНИЕ СОСТОЯНИЯ
-// Props напрямую используются без дублирования
-// ============================================
 const props = defineProps({
   availableTags: { type: Array, default: () => [] },
   availableArtists: { type: Array, default: () => [] },
@@ -276,7 +158,6 @@ const props = defineProps({
   search: { type: String, default: '' }
 })
 
-// Emits
 const emit = defineEmits([
   'search',
   'filter-tags',
@@ -286,9 +167,39 @@ const emit = defineEmits([
   'clear-filters'
 ])
 
-// ============================================
-// ✅ МИНИМАЛЬНОЕ ЛОКАЛЬНОЕ СОСТОЯНИЕ
-// ============================================
+// Три фильтра с галочками отличаются только этим описанием
+const groups = computed(() => [
+  {
+    id: 'tags', label: 'Теги', title: 'Выберите теги', icon: 'fas fa-tags', pill: 'tag-pill',
+    items: props.availableTags, selected: props.selectedTags, change: values => emit('filter-tags', values)
+  },
+  {
+    id: 'artists', label: 'Художники', title: 'Выберите художников', icon: 'fas fa-palette', pill: 'artist-pill',
+    items: props.availableArtists, selected: props.selectedArtists, change: values => emit('filter-artists', values),
+    avatar: artistAvatar
+  },
+  {
+    id: 'characters', label: 'Персонажи', title: 'Выберите персонажей', icon: 'fas fa-paw', pill: 'character-pill',
+    items: props.availableCharacters, selected: props.selectedCharacters, change: values => emit('filter-characters', values),
+    avatar: characterAvatar
+  }
+])
+
+const toggleValue = (group, name, checked) =>
+  group.change(checked ? [...group.selected, name] : group.selected.filter(value => value !== name))
+
+const avatarOf = (group, name) => group.items.find(item => item.name === name)?.avatar_url || group.avatar(name, 32)
+
+const sortOptions = [
+  { label: 'Новые сначала', value: 'newest', icon: 'fas fa-clock' },
+  { label: 'Старые сначала', value: 'oldest', icon: 'fas fa-history' },
+  { label: 'По алфавиту А-Я', value: 'alphabetical', icon: 'fas fa-sort-alpha-down' },
+  { label: 'По алфавиту Я-А', value: 'alphabetical-desc', icon: 'fas fa-sort-alpha-up' },
+  { label: 'По художнику', value: 'artist', icon: 'fas fa-user' }
+]
+const getSortLabel = (value) => sortOptions.find(option => option.value === value)?.label || 'Сортировка'
+
+// ── Поиск: поле обновляется сразу, запрос — после паузы ──
 const searchQuery = ref(props.search)
 watch(() => props.search, (value) => {
   if (value.trim() !== searchQuery.value.trim()) {
@@ -296,198 +207,48 @@ watch(() => props.search, (value) => {
     searchQuery.value = value
   }
 })
-
-// Дропдауны
-const showDropdowns = ref({
-  tags: false,
-  artists: false,
-  characters: false,
-  sort: false
-})
-
-// Refs для дропдаунов
-const tagsRef = ref(null)
-const artistsRef = ref(null)
-const charactersRef = ref(null)
-const sortRef = ref(null)
-
-// Опции сортировки
-const sortOptions = ref([
-  { label: 'Новые сначала', value: 'newest', icon: 'fas fa-clock' },
-  { label: 'Старые сначала', value: 'oldest', icon: 'fas fa-history' },
-  { label: 'По алфавиту А-Я', value: 'alphabetical', icon: 'fas fa-sort-alpha-down' },
-  { label: 'По алфавиту Я-А', value: 'alphabetical-desc', icon: 'fas fa-sort-alpha-up' },
-  { label: 'По художнику', value: 'artist', icon: 'fas fa-user' }
-])
-
-
-// ============================================
-// ✅ ВЫЧИСЛЯЕМЫЕ СВОЙСТВА НА ОСНОВЕ PROPS (БЕЗ ДУБЛИРОВАНИЯ)
-// ============================================
-const selectedTags = computed(() => props.selectedTags)
-const selectedArtists = computed(() => props.selectedArtists)
-const selectedCharacters = computed(() => props.selectedCharacters)
-const currentSort = computed(() => props.currentSort)
-
-const hasActiveFilters = computed(() => {
-  return searchQuery.value.trim() !== '' ||
-         selectedTags.value.length > 0 ||
-         selectedArtists.value.length > 0 ||
-         selectedCharacters.value.length > 0 ||
-         currentSort.value !== 'newest'
-})
-
-const activeFiltersCount = computed(() => {
-  let count = 0
-  if (searchQuery.value.trim()) count++
-  count += selectedTags.value.length
-  count += selectedArtists.value.length
-  count += selectedCharacters.value.length
-  if (currentSort.value !== 'newest') count++
-  return count
-})
-
-const getArtistAvatar = (artistName) => {
-  const artist = props.availableArtists.find(a => a.name === artistName)
-  return artist?.avatar_url || artistAvatar(artistName, 32)
-}
-
-const getCharacterAvatar = (characterName) => {
-  const character = props.availableCharacters.find(c => c.name === characterName)
-  return character?.avatar_url || characterAvatar(characterName, 32)
-}
-
-// ============================================
-// МЕТОДЫ ПОИСКА С DEBOUNCE
-// ============================================
 const handleSearchInput = (event) => {
   searchQuery.value = event.target.value
-  
-  if (searchTimeout) clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    emit('search', searchQuery.value)
-  }, DEBOUNCE_DELAY)
+  clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => emit('search', searchQuery.value), DEBOUNCE_DELAY)
 }
-
 const clearSearch = () => {
   clearTimeout(searchTimeout)
   searchQuery.value = ''
   emit('search', '')
 }
 
-// ============================================
-// МЕТОДЫ ДРОПДАУНОВ
-// ============================================
-const toggleDropdown = (type) => {
-  Object.keys(showDropdowns.value).forEach(key => {
-    if (key !== type) showDropdowns.value[key] = false
-  })
-  showDropdowns.value[type] = !showDropdowns.value[type]
+const activeFiltersCount = computed(() =>
+  (searchQuery.value.trim() ? 1 : 0) +
+  props.selectedTags.length + props.selectedArtists.length + props.selectedCharacters.length +
+  (props.currentSort !== 'newest' ? 1 : 0))
+const hasActiveFilters = computed(() => activeFiltersCount.value > 0)
+
+// ── Выпадающие списки: открыт не больше чем один ──
+const openDropdown = ref(null)
+const filtersRow = ref(null)
+const toggleDropdown = (id) => { openDropdown.value = openDropdown.value === id ? null : id }
+
+const setSort = (value) => {
+  openDropdown.value = null
+  emit('sort-change', value)
 }
 
-const closeAllDropdowns = () => {
-  Object.keys(showDropdowns.value).forEach(key => {
-    showDropdowns.value[key] = false
-  })
-}
-
-// ============================================
-// ✅ ИСПРАВЛЕННЫЕ МЕТОДЫ ФИЛЬТРОВ (БЕЗ ДУБЛИРОВАНИЯ СОСТОЯНИЯ)
-// ============================================
-const handleTagChange = (event, tagName) => {
-  const newTags = event.target.checked 
-    ? [...selectedTags.value, tagName]
-    : selectedTags.value.filter(t => t !== tagName)
-  
-  emit('filter-tags', newTags)
-}
-
-const handleArtistChange = (event, artistName) => {
-  const newArtists = event.target.checked 
-    ? [...selectedArtists.value, artistName]
-    : selectedArtists.value.filter(a => a !== artistName)
-  
-  emit('filter-artists', newArtists)
-}
-
-const handleCharacterChange = (event, characterName) => {
-  const newCharacters = event.target.checked 
-    ? [...selectedCharacters.value, characterName]
-    : selectedCharacters.value.filter(c => c !== characterName)
-  
-  emit('filter-characters', newCharacters)
-}
-
-const clearTags = () => {
-  emit('filter-tags', [])
-}
-
-const clearArtists = () => {
-  emit('filter-artists', [])
-}
-
-const clearCharacters = () => {
-  emit('filter-characters', [])
-}
-
-const removeTag = (tag) => {
-  const newTags = selectedTags.value.filter(t => t !== tag)
-  emit('filter-tags', newTags)
-}
-
-const removeArtist = (artist) => {
-  const newArtists = selectedArtists.value.filter(a => a !== artist)
-  emit('filter-artists', newArtists)
-}
-
-const removeCharacter = (character) => {
-  const newCharacters = selectedCharacters.value.filter(c => c !== character)
-  emit('filter-characters', newCharacters)
-}
-
-// ============================================
-// СОРТИРОВКА
-// ============================================
-const setSort = (sortValue) => {
-  closeAllDropdowns()
-  emit('sort-change', sortValue)
-}
-
-const getSortLabel = (sortValue) => {
-  const option = sortOptions.value.find(opt => opt.value === sortValue)
-  return option ? option.label : 'Сортировка'
-}
-
-// ============================================
-// ОЧИСТКА ВСЕХ ФИЛЬТРОВ
-// ============================================
 const clearAllFilters = () => {
   clearTimeout(searchTimeout)
   searchQuery.value = ''
-  closeAllDropdowns()
+  openDropdown.value = null
   emit('clear-filters')
 }
 
-// ============================================
-// ОБРАБОТКА КЛИКОВ ВНЕ ДРОПДАУНОВ
-// ============================================
 const handleClickOutside = (event) => {
-  const dropdownRefs = [tagsRef.value, artistsRef.value, charactersRef.value, sortRef.value]
-  const clickedOutside = dropdownRefs.every(ref => ref && !ref.contains(event.target))
-  if (clickedOutside) {
-    closeAllDropdowns()
-  }
+  const dropdowns = filtersRow.value?.querySelectorAll('.filter-dropdown') || []
+  if (![...dropdowns].some(dropdown => dropdown.contains(event.target))) openDropdown.value = null
 }
 
-// ============================================
-// ЖИЗНЕННЫЙ ЦИКЛ
-// ============================================
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
-
+onMounted(() => document.addEventListener('click', handleClickOutside))
 onBeforeUnmount(() => {
-  if (searchTimeout) clearTimeout(searchTimeout)
+  clearTimeout(searchTimeout)
   document.removeEventListener('click', handleClickOutside)
 })
 </script>

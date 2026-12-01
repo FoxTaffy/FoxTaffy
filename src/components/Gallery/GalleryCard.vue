@@ -150,8 +150,7 @@
 
 <script setup>
 import { artistAvatar, characterAvatar } from '@/utils/avatar'
-import { ref, computed } from 'vue'
-import { useImageOptimization } from '@/composables/useImageOptimization'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({
   art: { type: Object, required: true },
@@ -160,12 +159,22 @@ const props = defineProps({
 
 defineEmits(['open-lightbox', 'filter-artist', 'filter-character', 'filter-tag'])
 
-// Оптимизация изображений
-const { useLazyImage } = useImageOptimization()
+// Картинка появляется в разметке за 400px до того, как карточка доедет до экрана
 const imageContainerRef = ref(null)
+const isInView = ref(false)
+const isLoaded = ref(false)
+const handleImageLoad = () => { isLoaded.value = true }
+let observer = null
 
-// Ленивая загрузка
-const { isLoaded, isInView, handleImageLoad } = useLazyImage(imageContainerRef)
+onMounted(() => {
+  observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    isInView.value = true
+    observer.disconnect()
+  }, { rootMargin: '400px', threshold: 0.01 })
+  observer.observe(imageContainerRef.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 
 // Локальное состояние UI
 const isLiked = ref(false)

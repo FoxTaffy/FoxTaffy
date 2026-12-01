@@ -1,0 +1,160 @@
+/* Каркас страниц-историй (/felix, /taffy): всё, что у них одинаково. Отличия — в felix.css, taffy.css и компонентах разделов. */
+.story-page .wrap {
+  width: min(1180px, 100% - 3rem);
+  margin-inline: auto;
+}
+.story-page .section,
+.story-page .section:hover {
+  margin: 0;
+  padding: clamp(4rem, 8vw, 7rem) 0;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.story-page .section::before,
+.story-page .section-title::after {
+  display: none;
+}
+.story-page .section-title {
+  display: block;
+  margin: 0 0 2.5rem;
+  padding: 0;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  background: none;
+  color: var(--text-light);
+  -webkit-text-fill-color: currentColor;
+}
+.story-page .section-title .grad-text {
+  -webkit-text-fill-color: transparent;
+}
+.story-page .reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.8s var(--ease-out) var(--d, 0ms), transform 0.8s var(--ease-out) var(--d, 0ms);
+}
+.story-page .reveal.in,
+.story-page.is-ready .hero .reveal {
+  opacity: 1;
+  transform: none;
+}
+.story-page .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s, background 0.25s, border-color 0.25s;
+}
+.story-page .btn:hover {
+  transform: translateY(-2px);
+}
+.story-page .btn-ghost {
+  color: var(--text-light);
+  background: var(--surface-glass);
+  border-color: var(--border-color-strong);
+  backdrop-filter: blur(8px);
+}
+.story-page .hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgb(var(--white-rgb) / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--white-rgb) / 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 72%);
+}
+.story-page .hero-stats li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.story-page .hero-stats span {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.story-page .strip {
+  width: 100%;
+  overflow: hidden;
+  flex: none;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.story-page .strip-track {
+  display: flex;
+  width: max-content;
+  animation: story-marquee 180s linear infinite;
+  will-change: transform;
+}
+.story-page .strip-track img {
+  display: block;
+  flex: 0 0 auto;
+  max-width: none;
+  width: 128px;
+  height: 128px;
+  margin-right: 0.8rem;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.story-page .chapters {
+  position: relative;
+  display: grid;
+  gap: clamp(4rem, 8vw, 7rem);
+}
+.story-page .chapter {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(3rem, 8vw, 7rem);
+  align-items: center;
+  scroll-margin-top: 9rem;
+}
+.story-page .chapter.flip .chapter-media {
+  order: 2;
+}
+.story-page .chapter.flip .chapter-media {
+  justify-self: start;
+}
+@media (max-width: 960px) {
+  .story-page .chapter.flip .chapter-media {
+    order: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .story-page .wrap {
+    width: calc(100% - 2rem);
+  }
+}
+
+@keyframes story-float {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes story-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-page *,
+  .story-page *::before,
+  .story-page *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .story-page .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
