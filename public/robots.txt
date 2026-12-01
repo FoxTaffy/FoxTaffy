@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /events/admin
+Disallow: /upload/
+
+Sitemap: https://foxtaffy.gay/sitemap.xml

@@ -6,11 +6,15 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "node --watch index.js"
+    "dev": "node --watch index.js",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "busboy": "^1.6.0",
     "cors": "^2.8.5",
     "express": "^4.19.2"
+  },
+  "overrides": {
+    "qs": "^6.16.1"
   }
 }

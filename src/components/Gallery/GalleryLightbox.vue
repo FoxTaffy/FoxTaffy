@@ -55,7 +55,7 @@
 
 <script setup>
 import { artistAvatar } from '@/utils/avatar'
-const props = defineProps({
+defineProps({
   lightbox: { type: Object, required: true },
   canGoPrevious: { type: Boolean, default: false },
   canGoNext: { type: Boolean, default: false }

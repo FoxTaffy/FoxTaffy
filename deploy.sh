@@ -22,15 +22,27 @@ echo ""
 echo "🐳 Запуск Docker контейнеров..."
 # Обновляем только внешние образы, не собираемые локально
 docker compose pull --quiet db postgrest 2>/dev/null || true
-mkdir -p "$SITE_DIR/storage"
+mkdir -p "$SITE_DIR/storage" "$SITE_DIR/dist"
+
+# Проверки до любых изменений на сервере
+npm ci --prefer-offline
+npm run lint
+npm test
+
+# upload-api работает не от root (uid 1000): загрузки должны принадлежать ему
+chown -R 1000:1000 "$SITE_DIR/storage"
+
 docker compose up -d --build --remove-orphans
+
+# Миграции повторяемы, прогоняем все при каждой выкладке
+until docker compose exec -T db sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; do sleep 2; done
+for migration in db/migrations/*.sql; do
+    docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$migration"
+done
 echo "✅ Контейнеры запущены"
 
 # ── 2. Фронтенд ──────────────────────────────────
 echo ""
-echo "📦 Установка зависимостей..."
-npm install --prefer-offline 2>/dev/null || npm install
-
 echo "🔨 Сборка фронтенда..."
 npm run build
 echo "✅ Сборка готова: dist/"

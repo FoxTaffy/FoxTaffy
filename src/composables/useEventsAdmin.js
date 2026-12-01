@@ -17,7 +17,7 @@ export function useEventsAdmin(notify) {
     if (!silent) loading.value = true
     error.value = ''
     try {
-      events.value = (await furryApi.getEvents({ status: 'all', limit: EVENT_LIMIT, sort: 'date_desc' })) || []
+      events.value = (await furryApi.getEvents({ status: 'all', limit: EVENT_LIMIT, sort: 'date_desc', admin: true })) || []
     } catch (err) {
       error.value = err.message || 'Не удалось загрузить мероприятия'
     } finally {

@@ -218,8 +218,7 @@ export default {
       },
       isAdminMode: false,
       visibleCards: new Set(),
-      imgLoaded: {},
-      _cardsObserver: null
+      imgLoaded: {}
     }
   },
   

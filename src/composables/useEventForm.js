@@ -150,7 +150,7 @@ export function useEventForm(notify) {
     loading.value = true
     const mine = session
     try {
-      const [purchases, savedPhotos] = await Promise.all([furryApi.getEventPurchases(event.id), furryApi.getEventPhotos(event.id)])
+      const [purchases, savedPhotos] = await Promise.all([furryApi.getEventPurchases(event.id, { admin: true }), furryApi.getEventPhotos(event.id)])
       if (mine !== session) return
       form.purchase_items = purchases.map(item => ({
         name: item.item_name, price: numberOrNull(item.price), image: item.image_url || '', purchasedAt: item.purchased_at

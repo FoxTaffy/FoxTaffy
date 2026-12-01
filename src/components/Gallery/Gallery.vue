@@ -1,5 +1,7 @@
 <template>
   <div class="ft-furry-gallery-page">
+    <h1 class="sr-only">Галерея артов Fox Taffy</h1>
+
     <!-- Референс персонажа -->
     <Reference />
 

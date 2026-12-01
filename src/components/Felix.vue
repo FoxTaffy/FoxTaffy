@@ -317,7 +317,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { useHead } from '@vueuse/head'
+import { SITE_ORIGIN, updateMetaTags } from '@/utils/meta'
 import { elapsedYearsMonths, pluralize } from '@/utils/format'
 import StoryLightbox from '@/components/ui/StoryLightbox.vue'
 import ArtMasonry from '@/components/ui/ArtMasonry.vue'
@@ -328,26 +328,12 @@ import { navItems as navigationItems, journeys, felly, facts as factsData, lette
 const heroImage = HERO_IMAGE
 const currentYear = new Date().getFullYear()
 
-useHead({
+onMounted(() => updateMetaTags({
   title: seo.title,
-  meta: [
-    {
-      name: 'description',
-      content: seo.description
-    },
-    { name: 'keywords', content: seo.keywords },
-    { property: 'og:title', content: seo.title },
-    { property: 'og:description', content: 'Путь двух сердец: от Discord и CS:GO до путешествий, сына Фелли и жизни вместе.' },
-    { property: 'og:image', content: FelixImage },
-    { property: 'og:type', content: 'article' },
-    { property: 'og:site_name', content: 'FoxTaffy.gay' },
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: seo.title },
-    { name: 'twitter:description', content: 'Наша история: встречи, путешествия, Фелли, факты и письмо от сердца ❤️' },
-    { name: 'twitter:image', content: FelixImage }
-  ],
-  link: [{ rel: 'canonical', href: 'https://foxtaffy.gay/felix' }]
-})
+  description: seo.description,
+  image: new URL(FelixImage, SITE_ORIGIN).href,
+  url: `${SITE_ORIGIN}/felix`
+}))
 
 // "fas fa-heart" -> ['fas', 'heart'] для <font-awesome-icon>
 const ico = cls => {

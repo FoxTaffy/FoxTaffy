@@ -80,7 +80,7 @@
         </div>
 
         <!-- Мобильное меню кнопка -->
-        <button class="mobile-toggle" @click="toggleMobileMenu" :class="{ 'active': isMobileMenuOpen }">
+        <button type="button" class="mobile-toggle" aria-label="Меню" :aria-expanded="isMobileMenuOpen" @click="toggleMobileMenu" :class="{ 'active': isMobileMenuOpen }">
           <span></span>
           <span></span>
           <span></span>

@@ -20,7 +20,7 @@
         </div>
         
         <div class="error-message">
-          <h2>Заблудились в лесу</h2>
+          <h1>Заблудились в лесу</h1>
           <p>Дождь размыл все следы, и тропинка исчезла в тумане...</p>
         </div>
         
@@ -393,7 +393,7 @@
     z-index: -1;
   }
   
-  .error-message h2 {
+  .error-message h1 {
     font-size: 2.5rem;
     margin-bottom: 1rem;
     color: rgba(224, 238, 255, 0.9);
@@ -405,7 +405,7 @@
     position: relative;
   }
   
-  .error-message h2::after {
+  .error-message h1::after {
     content: '';
     position: absolute;
     bottom: -5px;
@@ -664,7 +664,7 @@
       font-size: 6rem;
     }
     
-    .error-message h2 {
+    .error-message h1 {
       font-size: 2rem;
     }
     

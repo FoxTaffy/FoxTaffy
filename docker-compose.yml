@@ -20,7 +20,10 @@ services:
       PGRST_DB_PASS: ${PGRST_DB_PASS}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/init:/docker-entrypoint-initdb.d:ro
+      # по файлу: внутрь каталога, смонтированного только для чтения, второй файл не добавить
+      - ./db/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - ./db/init/02-schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+      - ./db/migrations/001-hide-unpublished-reviews.sql:/docker-entrypoint-initdb.d/03-hide-unpublished-reviews.sql:ro
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
@@ -66,6 +69,7 @@ services:
       PORT: "3002"
       NODE_ENV: "production"
       STORAGE_DIR: /data/storage
+      DIST_DIR: /data/dist
       UPLOAD_API_KEY: ${UPLOAD_API_KEY}
       ADMIN_SECRET_CODE: ${ADMIN_SECRET_CODE}
       ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET}
@@ -75,6 +79,7 @@ services:
       ALLOWED_ORIGIN: "https://foxtaffy.gay"
     volumes:
       - ./storage:/data/storage
+      - ./dist:/data/dist:ro
     depends_on:
       postgrest:
         condition: service_started

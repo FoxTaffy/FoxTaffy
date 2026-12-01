@@ -9,6 +9,7 @@ import cors from 'cors'
 import busboy from 'busboy'
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { registerSeo } from './seo.js'
 
 const isProduction = process.env.NODE_ENV === 'production'
 
@@ -315,6 +316,8 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }))
 
 app.get('/health', (_req, res) => res.json({ ok: true }))
+
+registerSeo(app, { pgrstUrl: PGRST_URL, distDir: path.resolve(process.env.DIST_DIR || '../dist') })
 
 // В проде /media/ отдаёт nginx; это нужно для локальной разработки без него.
 if (!isProduction) app.use('/media', express.static(STORAGE_DIR))

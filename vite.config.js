@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
+import staticPages from './config/vite-static-pages.js'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), staticPages()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

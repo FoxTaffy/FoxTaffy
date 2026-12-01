@@ -1,0 +1,10 @@
+[
+  { "path": "/", "title": "Fox Taffy - Фурри-энтузиаст и путешественник", "description": "Персональный сайт Fox Taffy - активного участника фурри-сообщества" },
+  { "path": "/taffy", "title": "История персонажа | Fox Taffy", "description": "Эволюция дизайна персонажа Fox Taffy с 2019 по 2025 год" },
+  { "path": "/gallery", "title": "Галерея артов | Fox Taffy", "description": "Коллекция заказанных артов с персонажем Fox Taffy" },
+  { "path": "/felix", "title": "Felix & Fox Taffy — История нашей любви", "description": "История любви Felix и Fox Taffy с 2020 года до бесконечности: первые встречи, путешествия, Фелли, воспоминания и письмо от сердца." },
+  { "path": "/events", "title": "Все мероприятия | FoxTaffy.gay", "description": "Полная коллекция конвентов, встреч и мероприятий, которые посетил Fox Taffy" },
+  { "path": "/admin", "title": "Админ-панель | Fox Taffy", "description": "Панель управления галереей", "noindex": true },
+  { "path": "/events/admin", "title": "Админ мероприятий | FoxTaffy.gay", "description": "Панель управления мероприятиями", "noindex": true },
+  { "path": "/404", "title": "Страница не найдена | FoxTaffy.gay", "description": "Запрашиваемая страница не существует", "noindex": true }
+]

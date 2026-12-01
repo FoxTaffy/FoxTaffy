@@ -7,7 +7,7 @@
 
     <div v-else-if="error" class="state-box" role="alert">
       <i class="fas fa-exclamation-triangle"></i>
-      <h3>Ошибка загрузки</h3>
+      <h1>Ошибка загрузки</h1>
       <p>{{ error }}</p>
       <router-link to="/events" class="btn btn-primary">К мероприятиям</router-link>
     </div>
@@ -231,7 +231,13 @@ async function load(slugOrId) {
   closePhotoModal()
   showPhotoGallery.value = false
   try {
-    const found = UUID_RE.test(slugOrId) ? await furryApi.getEventById(slugOrId) : await furryApi.getEventBySlug(slugOrId)
+    // Сессию выясняем до запросов: неопубликованный обзор база отдаёт только администратору
+    const admin = await getAdminSession()
+    if (id !== latest) return
+    isAdmin.value = admin
+    const found = UUID_RE.test(slugOrId)
+      ? await furryApi.getEventById(slugOrId, { admin })
+      : await furryApi.getEventBySlug(slugOrId, { admin })
     if (id !== latest) return
     if (!found) {
       error.value = 'Мероприятие не найдено'
@@ -239,7 +245,7 @@ async function load(slugOrId) {
       return
     }
     const related = await Promise.allSettled([
-      furryApi.getEventLinks(found.id), furryApi.getEventPhotos(found.id), furryApi.getEventPurchases(found.id)
+      furryApi.getEventLinks(found.id), furryApi.getEventPhotos(found.id), furryApi.getEventPurchases(found.id, { admin })
     ])
     if (id !== latest) return
     ;[links.value, photos.value, purchases.value] = related.map(result => (result.status === 'fulfilled' ? result.value : []))
@@ -297,7 +303,6 @@ watch(() => route.params.slug, (slug) => { if (route.name === path && slug) load
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
-  getAdminSession().then(value => { isAdmin.value = value })
   load(route.params.slug)
 })
 

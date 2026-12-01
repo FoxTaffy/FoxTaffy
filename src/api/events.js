@@ -1,5 +1,12 @@
-import { select, selectOne, adminDb, insert, update, remove, idList } from './client.js'
-import { isReservedFolder, isUpcoming, safeHttpUrl } from '../utils/eventUtils.js'
+import { select, adminDb, insert, update, remove, idList } from './client.js'
+import { isReservedFolder, isUpcoming, safeHttpUrl, slugify } from '../utils/eventUtils.js'
+
+// cons_public скрывает неопубликованные обзоры в самой базе. Админка читает таблицу через прокси.
+const read = (table, params, admin) => {
+  if (admin) return adminDb(table, { query: params })
+  return select(table === 'cons' ? 'cons_public' : table, params)
+}
+const readOne = async (table, params, admin) => (await read(table, { ...params, limit: 1 }, admin))[0] || null
 
 const SORT = {
   date_desc: 'event_date.desc',
@@ -27,13 +34,6 @@ const today = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-const slugify = (name) => name
-  .toLowerCase()
-  .replace(/[^a-z0-9\s-]/g, '')
-  .trim()
-  .replace(/[\s-]+/g, '-')
-  .substring(0, 50) || `event-${Date.now()}`
-
 function cleanEvent(data) {
   const event = { ...data }
   for (const key of ['id', 'created_at', 'updated_at', 'photos_count', 'con_photos', 'con_purchases', 'con_links', 'con_features', 'purchase_items']) {
@@ -59,14 +59,14 @@ function cleanEvent(data) {
   if (!event.location) throw new Error('Укажите площадку мероприятия')
   if (event.official_website && !safeHttpUrl(event.official_website)) throw new Error('Сайт должен быть ссылкой вида https://…')
 
-  event.slug ||= slugify(event.name)
+  event.slug ||= slugify(event.name, 50) || `event-${Date.now()}`
   return event
 }
 
 const autoMetaTitle = (event) => (event.subtitle ? `${event.name} - ${event.subtitle}` : event.name)
 
 const freeSlug = async (slug, ownId = null) => {
-  const taken = await selectOne('cons', { select: 'id', slug: `eq.${slug}` })
+  const taken = await readOne('cons', { select: 'id', slug: `eq.${slug}` }, true)
   return taken && taken.id !== ownId ? `${slug}-${Date.now()}` : slug
 }
 
@@ -76,7 +76,7 @@ const isThumbnail = (url) => url.includes('thumb_') || url.includes('/thumbnails
 const originalsOnly = (photos) => photos.filter(photo => !isThumbnail(photo.image_url))
 
 export const eventsApi = {
-  async getEvents({ status = 'all', event_type, attendance_status, city, search, limit = 20, offset = 0, sort = 'date_desc' } = {}) {
+  async getEvents({ status = 'all', event_type, attendance_status, city, search, limit = 20, offset = 0, sort = 'date_desc', admin = false } = {}) {
     const params = {
       select: '*,con_photos(count),con_features(id,title,icon_class,feature_type)',
       event_type: event_type && `eq.${event_type}`,
@@ -95,15 +95,15 @@ export const eventsApi = {
     const term = String(search || '').replace(/[,()*%\\]/g, ' ').trim()
     if (term) params.or = `(${['name', 'subtitle', 'description', 'location'].map(column => `${column}.ilike.*${term}*`).join(',')})`
 
-    const events = await select('cons', params)
+    const events = await read('cons', params, admin)
     return events.map(({ con_photos, ...event }) => ({ ...event, photos_count: con_photos?.[0]?.count || 0 }))
   },
 
-  getEventById: (id) => selectOne('cons', { select: '*', id: `eq.${id}` }),
-  getEventBySlug: (slug) => selectOne('cons', { select: '*', slug: `eq.${slug}` }),
+  getEventById: (id, { admin = false } = {}) => readOne('cons', { select: '*', id: `eq.${id}` }, admin),
+  getEventBySlug: (slug, { admin = false } = {}) => readOne('cons', { select: '*', slug: `eq.${slug}` }, admin),
 
   async getEventsStats() {
-    const events = await select('cons', { select: 'event_date,event_end_date,my_rating,total_spent,attendees_count' })
+    const events = await read('cons', { select: 'event_date,event_end_date,my_rating,total_spent,attendees_count' })
     const rated = events.filter(event => event.my_rating)
     const sum = (list, field) => list.reduce((total, event) => total + (Number(event[field]) || 0), 0)
     const upcoming = events.filter(isUpcoming).length
@@ -131,7 +131,7 @@ export const eventsApi = {
     event.slug = await freeSlug(event.slug, id)
     // Заголовок, заданный вручную, не трогаем; автоматический следует за названием
     if (!event.meta_title) {
-      const current = await this.getEventById(id)
+      const current = await this.getEventById(id, { admin: true })
       if (current && (!current.meta_title || current.meta_title === autoMetaTitle(current))) event.meta_title = autoMetaTitle(event)
       else delete event.meta_title
     }
@@ -141,7 +141,7 @@ export const eventsApi = {
   },
 
   async deleteEvent(id) {
-    const event = await this.getEventById(id)
+    const event = await this.getEventById(id, { admin: true })
     // Сначала запись: если она не удалится, файлы должны остаться на месте.
     // Связанные строки удаляются каскадом
     await remove('cons', { id: `eq.${id}` })
@@ -150,7 +150,7 @@ export const eventsApi = {
     const folder = event.photos_folder || event.slug
     try {
       // Папкой могут пользоваться несколько мероприятий (старые записи) или общие загрузки
-      if (folder && !isReservedFolder(folder) && !(await selectOne('cons', { select: 'id', photos_folder: `eq.${folder}` }))) {
+      if (folder && !isReservedFolder(folder) && !(await readOne('cons', { select: 'id', photos_folder: `eq.${folder}` }, true))) {
         const { mediaApi } = await import('./media.js')
         await mediaApi.deleteEventFiles({ ...event, photos_folder: folder })
       }
@@ -180,8 +180,8 @@ export const eventsApi = {
     }))
   },
 
-  async getEventPurchases(eventId) {
-    return select('con_purchases', { select: '*', con_id: `eq.${eventId}`, order: 'purchased_at.asc' })
+  async getEventPurchases(eventId, { admin = false } = {}) {
+    return read('con_purchases', { select: '*', con_id: `eq.${eventId}`, order: 'purchased_at.asc' }, admin)
   },
 
   /**
@@ -200,8 +200,16 @@ export const eventsApi = {
         image_url: item.image || null,
         purchased_at: item.purchasedAt || now
       }))
-    if (rows.length) await adminDb('con_purchases', { method: 'POST', body: rows })
-    if (old?.length) await remove('con_purchases', { id: idList(old.map(row => row.id)) })
+    const added = rows.length
+      ? await adminDb('con_purchases', { method: 'POST', query: { select: 'id' }, prefer: 'return=representation', body: rows })
+      : []
+    try {
+      if (old?.length) await remove('con_purchases', { id: idList(old.map(row => row.id)) })
+    } catch (error) {
+      // Старые не удалились: убираем только что добавленные, иначе список задвоится
+      if (added?.length) await remove('con_purchases', { id: idList(added.map(row => row.id)) }).catch(() => {})
+      throw error
+    }
     return true
   },
 
