@@ -1,3 +1,4 @@
+import { REFERENCE_COLORS } from '@/config/referenceColors'
 import { storageUrl } from '@/utils/storage'
 import finalReference from '@/assets/Ref/Reference.webp'
 import fursuitPhoto from '@/assets/fursuit/fursuit2.jpg'
@@ -18,13 +19,7 @@ export const character = {
   ]
 }
 
-export const palette = [
-  { name: 'Мех', hex: '#F2A03D' },
-  { name: 'Нос', hex: '#3DDC97' },
-  { name: 'Уши', hex: '#9FC4E8' },
-  { name: 'Акцент', hex: '#7BD43A' },
-  { name: 'Грудь', hex: '#FFFFFF' }
-]
+export const palette = REFERENCE_COLORS
 
 export const steps = [
   {

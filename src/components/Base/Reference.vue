@@ -108,6 +108,7 @@
 import ReferenceSFW from '@/assets/Ref/Reference.webp';
 import { setScrollLock } from '@/utils/scrollLock.js'
 import avatarImage from '@/assets/Image/Avatar.jpg'
+import { REFERENCE_COLORS } from '@/config/referenceColors'
 import StoryTeaser from '@/components/ui/StoryTeaser.vue'
 import GalleryPreview from './GalleryPreview.vue'
 
@@ -123,14 +124,7 @@ export default {
       activeColor: null,
       copiedMessage: '',
       copyTimeout: null,
-      colorPalette: [
-        { name: 'Белый', hex: '#FFFFFF' },
-        { name: 'Бирюзовый', hex: '#50DFA7' },
-        { name: 'Зелёный', hex: '#00C400' },
-        { name: 'Нос', hex: '#25BCBA' },
-        { name: 'Органы', hex: '#008C83' },
-        { name: 'Шерсть', hex: '#FB8700' }
-      ]
+      colorPalette: REFERENCE_COLORS
     }
   },
   mounted() {

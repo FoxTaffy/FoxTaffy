@@ -85,9 +85,10 @@
 </template>
 
 <script>
-import { ref, reactive, computed, onBeforeUnmount } from 'vue';
+import { reactive, computed, onBeforeUnmount } from 'vue';
 import { useNotifications } from '@/composables/useNotifications';
 import { useNsfwToggle } from '@/composables/useNsfwToggle';
+import { REFERENCE_COLORS } from '@/config/referenceColors';
 import ReferenceSFW from '@/assets/Ref/Reference.webp';
 import ReferenceNSFW from '@/assets/Ref/Reference_NSFW.webp';
 
@@ -97,33 +98,8 @@ export default {
     // Состояние NSFW (синхронизировано с галереей)
     const { showNsfw, toggle: toggleNsfw } = useNsfwToggle();
     
-    // Цвета персонажа
-    const characterColors = ref([
-      { 
-        name: 'Основной мех', 
-        hex: 'FB8700'
-      },
-      { 
-        name: 'Живот и морда', 
-        hex: 'FFFFFF'
-      },
-      { 
-        name: 'Волосы', 
-        hex: '00C400'
-      },
-      { 
-        name: 'Левый глаз', 
-        hex: '25BCB9'
-      },
-      { 
-        name: 'Правый глаз', 
-        hex: '03A9F4'
-      },
-      { 
-        name: 'Подушечки лап', 
-        hex: '50DFA7'
-      }
-    ]);
+    // Здесь коды показываются и копируются без «#»
+    const characterColors = REFERENCE_COLORS.map(({ name, hex }) => ({ name, hex: hex.slice(1) }));
     
     // Информация о художнике
     const artist = reactive({
