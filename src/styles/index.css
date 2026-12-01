@@ -1,0 +1,18 @@
+/* Общие стили. Порядок импортов — это порядок каскада: не переставлять. */
+@import './global.css'; /* Скроллбар, выделение */
+@import './header.css'; /* Главная: шапка и соцсети */
+@import './reference.css'; /* Главная: референс */
+@import './bio.css'; /* Главная: о себе и поддержка */
+@import './fursuit.css'; /* Главная: фурсьют */
+@import './partner.css'; /* Главная: Felix */
+@import './communities.css'; /* Главная: мероприятия и сообщества */
+@import './rating.css'; /* Оценка звёздами */
+@import './responsive.css'; /* Анимации и адаптивность */
+@import './primitives.css'; /* Примитивы дизайн-системы */
+@import './events-catalog.css'; /* Каталог мероприятий */
+@import './admin-console.css'; /* Консоль администратора */
+@import './story.css'; /* Bloomly и страницы-истории */
+@import './mobile.css'; /* Мобильная версия */
+@import './story-teaser.css'; /* Тизер истории */
+@import './admin-theme.css'; /* Тема админки */
+@import './events-showcase.css'; /* Публичные мероприятия */

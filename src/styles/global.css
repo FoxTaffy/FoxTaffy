@@ -1,0 +1,25 @@
+/* Кастомный скроллбар */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(var(--white-rgb) / 0.05);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, var(--accent-orange), var(--accent-green));
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #ff8a3c, #5dbd61);
+}
+
+/* Стиль для выделения текста */
+::selection {
+  background: rgb(var(--accent-orange-rgb) / 0.3);
+  color: white;
+}

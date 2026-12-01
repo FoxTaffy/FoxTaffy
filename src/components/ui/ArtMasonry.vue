@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
 }
-/* aspect-ratio и absolute у img приходят из .tile в Base.css (квадраты админки) */
+/* aspect-ratio и absolute у img приходят из .tile в styles/ (квадраты админки) */
 .tile {
   position: relative;
   display: block;

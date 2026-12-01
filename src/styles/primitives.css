@@ -1,0 +1,349 @@
+/* ======== ПРИМИТИВЫ ДИЗАЙН-СИСТЕМЫ ========
+   Переиспользуемые блоки: компоненты собираются из них, а не вводят
+   собственные классы и цвета. Цвета — только токены из style.css. */
+
+/* Карточка-поверхность */
+.card {
+  background: var(--surface-glass);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.3s var(--ease-out);
+}
+
+.card:hover {
+  border-color: rgb(var(--accent-orange-rgb) / 0.3);
+}
+
+/* Кнопки */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.3rem;
+  background: var(--surface-glass-hover);
+  border: 1px solid rgb(var(--white-rgb) / 0.12);
+  border-radius: var(--radius-pill);
+  color: var(--text-light);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-primary {
+  background: var(--gradient-brand-diag);
+  border-color: transparent;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-accent {
+  background: rgb(var(--accent-orange-rgb) / 0.15);
+  border-color: rgb(var(--accent-orange-rgb) / 0.35);
+}
+
+.btn-accent:hover {
+  background: var(--accent-orange);
+  border-color: var(--accent-orange);
+}
+
+.btn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+/* Квадратный иконка-бейдж */
+.icon-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--gradient-brand-diag);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.icon-badge-round {
+  border-radius: 50%;
+}
+
+/* Ссылка-карточка: бейдж + текст + стрелка */
+.link-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--surface-glass);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.link-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(var(--accent-orange-rgb) / 0.4);
+  box-shadow: var(--shadow-glow);
+}
+
+.link-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.link-card-title {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.link-card-text {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.link-card > .fa-arrow-right,
+.link-card > svg:last-child {
+  color: var(--accent-orange);
+  transition: transform 0.3s var(--ease-out);
+}
+
+.link-card:hover > .fa-arrow-right,
+.link-card:hover > svg:last-child {
+  transform: translateX(4px);
+}
+
+/* Нумерованные/иконные пункты списка */
+
+/* Сетка метрик */
+
+/* Индикатор загрузки (цвет — акцент бренда) */
+.spinner {
+  width: 3rem;
+  height: 3rem;
+  margin-inline: auto;
+  border: 3px solid rgb(var(--white-rgb) / 0.1);
+  border-top-color: var(--accent-orange);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.spinner-sm {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline: 0;
+}
+
+/* Сообщение об ошибке в формах */
+.alert-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 1rem;
+  background: rgb(var(--danger-rgb) / 0.1);
+  border: 1px solid rgb(var(--danger-rgb) / 0.25);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+/* Круглая иконка-кнопка (закрыть, действия в модалках) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--surface-glass-hover);
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: rgb(var(--white-rgb) / 0.2);
+  transform: scale(1.08);
+}
+
+/* Семантический цвет текста/иконок */
+.text-success { color: var(--accent-green); }
+.text-danger { color: var(--danger); }
+
+/* Двухколоночный макет секции */
+.split {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 2rem;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Лайтбокс */
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.9);
+  backdrop-filter: blur(8px);
+  cursor: zoom-out;
+}
+
+.lightbox-image {
+  display: block;
+  max-width: 90vw;
+  max-height: 90vh;
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+  cursor: default;
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--surface-glass-hover);
+  border: 1px solid rgb(var(--white-rgb) / 0.25);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.lightbox-close:hover {
+  background: rgb(var(--white-rgb) / 0.2);
+  transform: scale(1.1);
+}
+
+/* Vue <Transition name="lightbox"> */
+.lightbox-enter-active,
+.lightbox-leave-active {
+  transition: opacity 0.25s ease;
+}
+
+.lightbox-enter-from,
+.lightbox-leave-to {
+  opacity: 0;
+}
+
+/* Логотипы-картинки внутри круглых соц-кнопок */
+.social-btn img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Столбчатая диаграмма (декоративная) */
+
+/* Шапка: карточка ближайшего мероприятия */
+.header .link-card {
+  max-width: 26rem;
+  margin: 0 auto 1.5rem;
+  text-align: left;
+}
+
+.palette-copy {
+  margin-top: 1rem;
+}
+
+/* Командная палитра (Ctrl/⌘+K) */
+.palette-overlay {
+  align-items: flex-start;
+  padding-top: 12vh;
+  cursor: default;
+}
+
+.palette {
+  width: min(40rem, 100%);
+  padding: 0;
+  overflow: hidden;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.palette-input {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.palette-input input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--text-light);
+  font-size: 1.05rem;
+}
+
+.palette-list {
+  max-height: 50vh;
+  margin: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.palette-item.active {
+  background: var(--surface-glass-hover);
+}
+
+.palette-empty {
+  padding: 2rem 1rem;
+  margin: 0;
+  text-align: center;
+}

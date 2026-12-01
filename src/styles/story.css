@@ -1,0 +1,84 @@
+/* ======== СЕКЦИЯ BLOOMLY ======== */
+
+.bloomly-tagline {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 800;
+  line-height: 1.2;
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bloomly-hero .tag-row { margin-bottom: 0.5rem; }
+.bloomly-hero .tag-row .tag { padding: 0.3rem 0.9rem; font-size: 0.85rem; }
+.tag i, .tag > svg { margin-right: 0.45rem; color: var(--accent-orange); } /* FontAwesome подменяет <i> на <svg> */
+
+.bloomly-roles {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bloomly-roles li { display: flex; align-items: center; gap: 0.75rem; color: var(--text-muted); font-size: 0.92rem; }
+.bloomly-roles strong { color: var(--text-light); }
+
+.bloomly-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.bloomly-feature { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+.bloomly-feature:hover { transform: translateY(-4px); }
+.bloomly-feature h4 { margin: 0; font-size: 1.05rem; }
+.bloomly-feature p { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+
+/* ======== ПРИМИТИВЫ: СТРАНИЦЫ-ИСТОРИИ (/taffy, /felix) ========
+   Общие блоки: раскрытие при скролле, герой, липкая навигация глав, цитата-врезка,
+   аккордеон, инструменты лайтбокса. Страницы собираются из них и примитивов выше. */
+
+/* Появление при скролле (useReveal добавляет .is-visible) */
+.reveal {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.grid-cards > .reveal:nth-child(3n + 2) { transition-delay: 0.08s; }
+.grid-cards > .reveal:nth-child(3n) { transition-delay: 0.16s; }
+
+/* Плавная смена контента для <Transition name="fade"> */
+.fade-enter-active, .fade-leave-active { transition: opacity 0.25s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+/* Герой: высокий вариант с картинкой-<img> и свободной высотой */
+
+/* Липкая навигация по главам страницы + индикатор прогресса */
+
+.section[id] { scroll-margin-top: 4rem; }
+
+/* Цитата-врезка */
+
+/* Аккордеон на <details> (без JS) */
+
+/* Модификаторы существующих примитивов */
+.grid-cards.is-start { align-items: start; }
+.grid-cards.is-compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.media-card-img.is-portrait { aspect-ratio: 4 / 5; }
+.media-card-img.is-compact { aspect-ratio: 21 / 6; }
+button.media-card-img { display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in; }
+.status-pill.is-lg { padding: 0.45rem 1.1rem; font-size: 1.15rem; }
+.thumb-row.is-wrap { flex-wrap: wrap; }
+.thumb-row.is-lg .thumb { width: 4.5rem; height: 4.5rem; cursor: pointer; }
+.thumb.active { border-color: var(--accent-orange); box-shadow: 0 0 0 2px rgb(var(--accent-orange-rgb) / 0.35); }
+button.link-card { width: 100%; text-align: left; cursor: pointer; font: inherit; }

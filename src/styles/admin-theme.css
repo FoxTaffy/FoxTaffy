@@ -1,0 +1,137 @@
+/* ======== ТЕМА АДМИНКИ: ВИТРИНА ========
+   Тёмная, в цветах сайта, крупные арты. Всё под html.is-admin — публичные страницы не меняются. */
+html.is-admin,
+html.is-events {
+  --bg-dark: #0f1411;
+  --bg-darker: #0b0f0c;
+  --bar-bg: #151c17;
+  --card-bg: #19211b;
+  --text-light: #f4f6f2;
+  --text-muted: #a9b4a9;
+  --accent-green: #62c466;
+  --accent-green-rgb: 98 196 102;
+  --radius-sm: 0.75rem;
+  --radius-md: 1.125rem;
+  --radius-lg: 1.5rem;
+}
+
+.is-admin body, .is-events body { background-image: none; }
+.is-admin .main-content { margin-top: 0; min-height: 100vh; }
+.is-admin h3 { margin: 0; font-size: 1.1rem; }
+:is(.is-admin, .is-events) .card { padding: 1.4rem; background: var(--card-bg); border: 0; border-radius: var(--radius-lg); }
+:is(.is-admin, .is-events) .stack { align-content: start; }
+
+:is(.is-admin, .is-events) .btn { min-height: 2.75rem; padding: 0.55rem 1.25rem; border-color: transparent; }
+:is(.is-admin, .is-events) .btn:hover { transform: none; box-shadow: none; filter: brightness(1.12); }
+:is(.is-admin, .is-events) .btn-primary { background: var(--accent-orange); color: #1b0e03; }
+:is(.is-admin, .is-events) .btn-sm { min-height: 2.2rem; padding: 0.35rem 0.85rem; }
+.is-admin .btn-actions { margin-top: 0; }
+:is(.is-admin, .is-events) .icon-btn:hover { transform: none; }
+:is(.is-admin, .is-events) .field, .is-admin .input { background: var(--card-bg); border-color: transparent; border-radius: var(--radius-sm); }
+:is(.is-admin, .is-events) .input:focus, :is(.is-admin, .is-events) .field:focus-within { border-color: var(--accent-orange); }
+.is-admin .modal .input, .is-admin .modal .field, .is-admin .card .input { background: var(--bg-dark); }
+.is-admin .tab.active { background: var(--text-light); color: var(--bg-dark); box-shadow: none; }
+.is-admin .tag:hover { transform: none; }
+:is(.is-admin, .is-events) .meter { background: var(--surface-glass-hover); }
+:is(.is-admin, .is-events) .meter::-webkit-progress-value { background: var(--accent-orange); }
+:is(.is-admin, .is-events) .meter::-moz-progress-bar { background: var(--accent-orange); }
+.is-admin .issue { padding: 0.8rem 1.1rem; background: var(--card-bg); border: 0; border-radius: var(--radius-md); }
+.is-admin button.issue:hover { background: var(--surface-glass-hover); }
+.is-admin .dropzone { background: var(--bg-dark); }
+.is-admin .bulk-bar { grid-column: 1 / -1; background: var(--card-bg); }
+:is(.is-admin, .is-events) .pager { flex-wrap: wrap; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.link-btn { padding: 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.link-btn:hover { color: var(--accent-orange); }
+.link-btn.is-muted { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; }
+.cell-pills { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; }
+
+/* Две колонки: сводка и действия слева, содержимое справа */
+.deck { display: grid; grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr); gap: 1.75rem; align-items: start; }
+.deck-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.deck-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; }
+.deck-side .field { flex: none; min-height: 2.75rem; }
+
+.hero-card { padding: 1.6rem; background: var(--accent-orange); border-radius: var(--radius-lg); color: #1b0e03; }
+.hero-card.is-ok { background: var(--accent-green); }
+.hero-card > b { display: block; font-size: 4.5rem; line-height: 1; }
+.hero-card p { margin: 0.35rem 0 1rem; font-size: 1.1rem; font-weight: 700; }
+.hero-card p:last-child { margin-bottom: 0; }
+:is(.is-admin, .is-events) .hero-card .btn { background: #1b0e03; color: #fff; }
+.hero-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.is-admin .hero-list .btn { min-height: 2.2rem; padding: 0.3rem 0.85rem; font-size: 0.82rem; }
+
+.num-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.num { padding: 0.8rem 0.25rem; background: var(--card-bg); border-radius: var(--radius-md); text-align: center; }
+.num b { display: block; color: var(--accent-green); font-size: 1.6rem; line-height: 1.2; }
+.num span { color: var(--text-muted); font-size: 0.75rem; }
+
+.bars { display: block; width: 100%; }
+.bars rect { fill: var(--accent-green); }
+.bars text { fill: var(--text-light); font-size: 8px; font-weight: 700; text-anchor: middle; }
+.bars text.is-label { fill: var(--text-muted); font-weight: 400; }
+
+.filter-list { display: grid; gap: 0.25rem; padding: 0.5rem; background: var(--card-bg); border-radius: var(--radius-md); }
+.filter { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0.9rem; background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; }
+.filter:hover { color: var(--text-light); background: var(--surface-glass-hover); }
+.filter.active { color: var(--bg-dark); background: var(--text-light); }
+
+/* Мозаика артов и мероприятий */
+.mosaic { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.9rem; align-content: start; }
+.mosaic.is-wide { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); align-items: stretch; }
+.mosaic > .skeleton { min-height: 0; aspect-ratio: 1; }
+.tile { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: var(--card-bg); border: 0; border-radius: var(--radius-md); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.tile > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile.is-selected { outline: 3px solid var(--accent-orange); outline-offset: 2px; }
+.mosaic.is-featured > .tile:first-child { grid-column: span 2; grid-row: span 2; }
+.tile-caption { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr); padding: 2.5rem 0.9rem 0.75rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.88)); }
+.tile-caption b, .tile-caption small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-caption small { color: #d3d9d3; }
+.tile-actions { display: flex; gap: 0.3rem; margin-top: 0.5rem; }
+.is-admin .tile-actions .icon-btn { background: rgb(0 0 0 / 0.65); color: #fff; }
+.is-admin .tile-actions .icon-btn.is-danger:hover { background: var(--danger); }
+.tile .corner-tl.check { padding: 0.45rem; background: rgb(0 0 0 / 0.7); border-radius: var(--radius-sm); }
+
+@media (hover: hover) {
+  .tile-actions { display: none; }
+  .tile:hover .tile-actions, .tile:focus-within .tile-actions { display: flex; }
+}
+
+.event-tile { display: flex; flex-direction: column; overflow: hidden; background: var(--card-bg); border-radius: var(--radius-md); }
+.event-tile .tile { aspect-ratio: 16 / 10; border-radius: 0; }
+.event-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem 0.9rem 0.9rem; }
+.event-info .row > .meter { flex: 1; width: auto; }
+
+/* Справочники */
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.9rem; align-content: start; }
+.people.is-compact { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.person { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--card-bg); border-radius: var(--radius-md); }
+.person p { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
+
+/* Добавление арта: изображение слева, поля справа */
+.compose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 90rem; width: 100%; margin: 0 auto; }
+.compose .dropzone-photo { aspect-ratio: 4 / 3; }
+
+@media (max-width: 1100px) {
+  .compose { grid-template-columns: minmax(0, 1fr); }
+  .console-bar { flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 1rem 0.5rem; }
+  .console-nav { order: 1; flex-basis: 100%; }
+  .console-tools { margin-left: auto; }
+  .console-body { padding: 1rem 1rem 2.5rem; }
+}
+
+@media (max-width: 800px) {
+  .deck { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .filter-list { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .filter { flex-shrink: 0; }
+  .toast-stack { right: 1rem; bottom: 1rem; }
+  .modal-foot { flex-wrap: wrap; gap: 0.5rem; }
+}
+
+@media (max-width: 600px) {
+  .console-brand { font-size: 1.15rem; }
+  .console-tools .btn span { display: none; }
+  .mosaic, .mosaic.is-featured { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .mosaic.is-wide, .people, .people.is-compact { grid-template-columns: minmax(0, 1fr); }
+}

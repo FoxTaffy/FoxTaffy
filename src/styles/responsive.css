@@ -1,0 +1,160 @@
+/* ======== АНИМАЦИИ ======== */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes card-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ======== АДАПТИВНОСТЬ ======== */
+@media (max-width: 1200px) {
+
+  .bio-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 992px) {
+
+  .reference-container {
+    flex-direction: column;
+  }
+
+  .reference-image {
+    height: 350px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .avatar-container {
+    width: 150px;
+    height: 150px;
+  }
+
+  .first-name {
+    font-size: 2.2rem;
+  }
+
+  .name-underline {
+    width: 100px;
+  }
+
+  .social-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+
+  .main-fursuit-image {
+    height: 400px;
+  }
+
+  .studio-card {
+    flex-direction: column;
+  }
+
+  .bio-tabs {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 8px;
+  }
+
+  .tab-item {
+    flex: 0 0 auto;
+    min-width: 120px;
+  }
+
+  .bio-container {
+    padding: 20px;
+  }
+
+  .content-header h3 {
+    font-size: 1.5rem;
+  }
+
+  .profile-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .profile-logo {
+    margin-bottom: 12px;
+  }
+
+  .profile-stats {
+    justify-content: center;
+  }
+
+  .profile-tags {
+    justify-content: center;
+  }
+
+  .community-links {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  .ref-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ref-badges {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .color-palette {
+    padding: 1rem;
+  }
+
+  .color-swatch {
+    width: 30px;
+    height: 30px;
+  }
+
+  .ref-stats {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ref-stat-item {
+    width: 100%;
+  }
+
+  .main-fursuit-image {
+    height: 300px;
+  }
+
+  .fursuit-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-social-links {
+    justify-content: center;
+  }
+
+  .bio-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-cards {
+    grid-template-columns: 1fr;
+  }
+
+}

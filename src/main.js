@@ -6,7 +6,7 @@ import router from './router'
 import { updateMetaTags } from './utils/meta'
 import { icons } from './config/icons'
 import './style.css'
-import './Base.css'
+import './styles/index.css'
 
 library.add(...icons)
 // Авто-замена <i class="fas fa-..."> на SVG

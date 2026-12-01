@@ -1,0 +1,103 @@
+/* ======== МОБИЛЬНАЯ ВЕРСИЯ ========
+   Телефонам: меньше вложенных «рамок», зоны нажатия ≥ 44px, читаемый текст,
+   горизонтальные ленты вместо многострочных переносов. Блок идёт последним,
+   чтобы переопределять базовые правила секций. */
+
+html { -webkit-text-size-adjust: 100%; }
+button, .btn, .tab-item, .social-btn, .thumb { touch-action: manipulation; }
+
+/* Без «залипающего» hover после тапа */
+@media (hover: none) {
+  .section:hover { border: var(--border-subtle); background-color: var(--card-bg); }
+  .section:hover::before { opacity: 0.6; }
+  .stat-item:hover, .tab-item:hover, .btn:hover, .reference-image:hover { transform: none; box-shadow: none; }
+}
+
+@media (pointer: coarse) {
+  .social-btn { width: 44px; height: 44px; }
+  .btn, .tab-item, .nav-logo { min-height: 44px; }
+}
+
+/* Крупный текст-подпись не мельче 12px */
+.stat-label, .detail-label, .color-copy-hint { font-size: 0.78rem; }
+
+@media (max-width: 600px) {
+  .container { padding: 0.75rem 0.5rem 1.5rem; }
+
+  .section {
+    margin-bottom: 1rem;
+    padding: 1.25rem 0.9rem 1.5rem;
+    border-radius: var(--radius-md);
+  }
+
+  .section-title { margin-bottom: 1rem; font-size: 1.4rem; }
+  .section-description { font-size: 0.95rem; }
+
+  /* Шапка */
+  .social-links { gap: 0.6rem; }
+  .personal-tags { gap: 0.4rem; }
+
+  /* Референс: картинка по своим пропорциям, без пустой серой плашки */
+  .reference-container { gap: 1.25rem; }
+  .reference-main { min-width: 0; }
+  .reference-image { height: auto; }
+
+  /* О себе: вкладки — одна прокручиваемая лента, плитки статистики — по две в ряд */
+  .bio-tabs {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    margin: 0 -0.9rem 1rem;
+    padding: 0 0.9rem 0.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 0.9rem;
+    scrollbar-width: none;
+  }
+
+  .bio-tabs::-webkit-scrollbar { display: none; }
+  .tab-item { flex: 0 0 auto; min-width: 0; padding: 0.6rem 1rem; white-space: nowrap; scroll-snap-align: start; }
+
+  .bio-container { margin-bottom: 1rem; padding: 0.75rem; }
+  .bio-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .stat-item { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 0.9rem; }
+}
+
+/* Кнопка «Наверх» на длинных страницах */
+.scroll-top {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 900;
+  width: 3rem;
+  height: 3rem;
+  background: var(--gradient-brand-diag);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 600px) {
+  .footer { padding-bottom: 4rem; } /* чтобы кнопка «Наверх» не перекрывала подпись */
+
+  .bio-short { padding-inline: 0.5rem; font-size: 1rem; }
+
+  /* Bloomly: плитки преимуществ по две в ряд */
+  .bloomly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.25rem; }
+  .bloomly-feature { padding: 0.9rem; }
+  .bloomly-feature h4 { font-size: 0.98rem; }
+  .bloomly-feature p { font-size: 0.85rem; }
+
+  /* Фурсьют: два параметра в ряд, цена — на всю ширину */
+  .fursuit-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .fursuit-detail-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .studio-card { align-items: flex-start; padding: 1rem; }
+  .studio-social-links { justify-content: flex-start; }
+
+  /* Felix: «черты» — компактные чипы в ряд, а не три плашки на всю ширину */
+  .felix-features { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .felix-feature-item { width: auto; justify-content: flex-start; }
+}
+
+/* Мобильное меню: подписи слева, иконки по краям */
+@media (max-width: 1024px) {
+  .mobile-nav-link > :first-child { width: 1.25rem; text-align: center; } /* <i> подменяется на <svg> */
+  .mobile-nav-link span { flex: 1; margin-inline: 1rem; }
+}

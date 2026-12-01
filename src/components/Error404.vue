@@ -1,172 +1,133 @@
 <template>
-    <div class="error-page">
-      <!-- Фоновое видео -->
-      <div class="video-background">
-        <video autoplay loop muted playsinline>
-          <source :src="'/media/main/felix/404.mp4'" type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-      </div>
-      
-      <!-- Эффект дождя -->
-      <div class="rain-container"></div>
-      
-      <!-- Текст ошибки и навигация -->
-      <div class="error-content">
-        <div class="error-code">
-          <span class="digit">4</span>
-          <span class="digit middle">0</span>
-          <span class="digit">4</span>
-        </div>
-        
-        <div class="error-message">
-          <h1>Заблудились в лесу</h1>
-          <p>Дождь размыл все следы, и тропинка исчезла в тумане...</p>
-        </div>
-        
-        <div class="quotes-container">
-          <div class="quote">WHERE AM I...?</div>
-        </div>
-        
-        <div class="navigation">
-          <router-link to="/" class="home-button">
-            <div class="button-light"></div>
-            <span>Выбраться из леса</span>
-          </router-link>
-        </div>
-      </div>
-      
-      <!-- Декоративные элементы -->
-      <div class="forest-elements">
-        <div class="puddle puddle-1"></div>
-        <div class="puddle puddle-2"></div>
-        <div class="lightning"></div>
-      </div>
-      
-      <!-- Виньетка по краям -->
-      <div class="vignette"></div>
+  <div class="error-page">
+    <!-- Фоновое видео -->
+    <div class="video-background">
+      <video ref="video" autoplay loop muted playsinline @canplay="startVideo">
+        <source :src="'/media/main/felix/404.mp4'" type="video/mp4">
+      </video>
+      <div class="video-overlay"></div>
+      <!-- Браузер запретил автовоспроизведение -->
+      <button v-if="blocked" type="button" class="video-play-button" aria-label="Включить видео" @click="startVideo">
+        <i class="fas fa-play"></i>
+      </button>
     </div>
-  </template>
-  
-  <script>
-  export default {
-    name: 'Error404Page',
-    
-    mounted() {
-      this.alive = true;
-      this.createRaindrops();
-      this.initLightning();
-      this.initPuddles();
-      this.ensureVideoPlayback();
-    },
-    
-    methods: {
-      createRaindrops() {
-        const container = document.querySelector('.rain-container');
-        const rainCount = window.innerWidth < 768 ? 100 : 200;
-        
-        for (let i = 0; i < rainCount; i++) {
-          const drop = document.createElement('div');
-          drop.className = 'raindrop';
-          
-          // Случайные параметры для реалистичности
-          const size = Math.random() * 1.5 + 0.5;
-          const posX = Math.floor(Math.random() * window.innerWidth);
-          const duration = Math.random() * 0.7 + 0.3;
-          const delay = Math.random() * 5;
-          const opacity = Math.random() * 0.4 + 0.2;
-          
-          drop.style.width = `${size}px`;
-          drop.style.height = `${size * 15}px`;
-          drop.style.left = `${posX}px`;
-          drop.style.animationDuration = `${duration}s`;
-          drop.style.animationDelay = `${delay}s`;
-          drop.style.opacity = opacity;
-          
-          container.appendChild(drop);
-        }
-      },
-      
-      initLightning() {
-        const lightning = document.querySelector('.lightning');
-        
-        // Функция для создания вспышки молнии
-        const flash = () => {
-          if (!this.alive) return;
-          lightning.style.opacity = '1';
-          
-          // Имитация нескольких вспышек молнии
-          setTimeout(() => { lightning.style.opacity = '0.3'; }, 50);
-          setTimeout(() => { lightning.style.opacity = '0.8'; }, 100);
-          setTimeout(() => { lightning.style.opacity = '0.2'; }, 175);
-          setTimeout(() => { lightning.style.opacity = '1'; }, 200);
-          setTimeout(() => { lightning.style.opacity = '0'; }, 250);
-          
-          // Случайное время до следующей молнии
-          const nextFlash = Math.random() * 8000 + 5000;
-          setTimeout(flash, nextFlash);
-        };
-        
-        // Запускаем первую молнию с задержкой
-        setTimeout(flash, 2000);
-      },
-      
-      initPuddles() {
-        const puddles = document.querySelectorAll('.puddle');
-        
-        // Анимация "капель" в лужах
-        puddles.forEach(puddle => {
-          const createRipple = () => {
-            if (!this.alive) return;
-            puddle.classList.add('ripple');
-            setTimeout(() => {
-              puddle.classList.remove('ripple');
-            }, 600);
-            
-            // Следующая "капля" через случайное время
-            const nextRipple = Math.random() * 3000 + 1000;
-            setTimeout(createRipple, nextRipple);
-          };
-          
-          // Запуск с небольшой случайной задержкой
-          setTimeout(createRipple, Math.random() * 2000);
-        });
-      },
-      
-      ensureVideoPlayback() {
-        const video = document.querySelector('video');
-        
-        // Обработка проблем с автовоспроизведением
-        video.addEventListener('canplay', () => {
-          if (video.paused) {
-            video.play().catch(err => {
-              console.log('Автовоспроизведение отключено в браузере', err);
-              
-              // Создаем кнопку для активации видео
-              const playButton = document.createElement('button');
-              playButton.className = 'video-play-button';
-              playButton.innerHTML = '<i class="fas fa-play"></i>';
-              playButton.addEventListener('click', () => {
-                video.play();
-                playButton.remove();
-              });
-              
-              document.querySelector('.video-background').appendChild(playButton);
-            });
-          }
-        });
-      }
-    },
-    
-    beforeUnmount() {
-      this.alive = false;
-    }
+
+    <!-- Эффект дождя -->
+    <div class="rain-container" aria-hidden="true">
+      <div v-for="(style, i) in drops" :key="i" class="raindrop" :style="style"></div>
+    </div>
+
+    <!-- Текст ошибки и навигация -->
+    <div class="error-content">
+      <div class="error-code">
+        <span class="digit">4</span>
+        <span class="digit middle">0</span>
+        <span class="digit">4</span>
+      </div>
+
+      <div class="error-message">
+        <h1>Заблудились в лесу</h1>
+        <p>Дождь размыл все следы, и тропинка исчезла в тумане...</p>
+      </div>
+
+      <div class="quotes-container">
+        <div class="quote">WHERE AM I...?</div>
+      </div>
+
+      <div class="navigation">
+        <router-link to="/" class="home-button">
+          <div class="button-light"></div>
+          <span>Выбраться из леса</span>
+        </router-link>
+      </div>
+    </div>
+
+    <!-- Декоративные элементы -->
+    <div class="forest-elements" aria-hidden="true">
+      <div v-for="(ripple, i) in puddles" :key="i" class="puddle" :class="[`puddle-${i + 1}`, { ripple }]"></div>
+      <div class="lightning" :style="{ opacity: flash }"></div>
+    </div>
+
+    <!-- Виньетка по краям -->
+    <div class="vignette"></div>
+  </div>
+</template>
+
+<script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+// Quicksand и Source Sans нужны только здесь. Подключаются тегом: @import в стилях
+// компонента ронял всю страницу, если Google Fonts недоступны
+const FONTS = 'https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Source+Sans+Pro:wght@300;400;600;700&display=swap'
+
+const random = (min, max) => Math.random() * (max - min) + min
+
+const drops = Array.from({ length: window.innerWidth < 768 ? 100 : 200 }, () => {
+  const size = random(0.5, 2)
+  const left = Math.floor(random(0, window.innerWidth))
+  const duration = random(0.3, 1)
+  const delay = random(0, 5)
+  return {
+    width: `${size}px`,
+    height: `${size * 15}px`,
+    left: `${left}px`,
+    animationDuration: `${duration}s`,
+    animationDelay: `${delay}s`,
+    opacity: random(0.2, 0.6)
   }
-  </script>
-  
-  <style scoped>
-  /* Импорт шрифтов для мокрого/туманного эффекта */
-  @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Source+Sans+Pro:wght@300;400;600;700&display=swap');
+})
+
+// Все таймеры страницы снимаются при уходе с неё
+const timers = new Set()
+const later = (ms, task) => {
+  const id = setTimeout(() => {
+    timers.delete(id)
+    task()
+  }, ms)
+  timers.add(id)
+}
+
+// Молния: серия коротких вспышек раз в 5–13 секунд
+const FLASHES = [[0, 1], [50, 0.3], [100, 0.8], [175, 0.2], [200, 1], [250, 0]]
+const flash = ref(0)
+function strike() {
+  FLASHES.forEach(([ms, opacity]) => later(ms, () => { flash.value = opacity }))
+  later(random(5000, 13000), strike)
+}
+
+// «Капли» в лужах
+const puddles = ref([false, false])
+function drip(index) {
+  puddles.value[index] = true
+  later(600, () => { puddles.value[index] = false })
+  later(random(1000, 4000), () => drip(index))
+}
+
+const video = ref(null)
+const blocked = ref(false)
+function startVideo() {
+  if (!video.value?.paused) {
+    blocked.value = false
+    return
+  }
+  video.value.play().then(
+    () => { blocked.value = false },
+    () => { blocked.value = true }
+  )
+}
+
+onMounted(() => {
+  if (!document.querySelector(`link[href="${FONTS}"]`)) {
+    document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONTS }))
+  }
+  later(2000, strike)
+  puddles.value.forEach((_, index) => later(random(0, 2000), () => drip(index)))
+})
+
+onBeforeUnmount(() => timers.forEach(clearTimeout))
+</script>
+
+<style scoped>
   
   /* Основные стили страницы */
   .error-page {

@@ -1,0 +1,129 @@
+/* ======== ТИЗЕР ИСТОРИИ: стопка снимков, которая раскрывается веером ======== */
+.story-teaser {
+  --teaser-rgb: var(--accent-orange-rgb);
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.1rem 1.1rem 1.4rem;
+  border: 1px dashed rgb(var(--teaser-rgb) / 0.55);
+  border-radius: var(--radius-md);
+  background: rgb(var(--teaser-rgb) / 0.08);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.story-teaser.is-love { --teaser-rgb: 255 77 141; }
+
+.story-teaser:hover,
+.story-teaser:focus-visible {
+  border-style: solid;
+  border-color: rgb(var(--teaser-rgb));
+  background: rgb(var(--teaser-rgb) / 0.14);
+}
+
+.story-teaser-stack {
+  position: relative;
+  flex-shrink: 0;
+  width: 9rem;
+  height: 6.5rem;
+}
+
+.story-teaser-shot {
+  position: absolute;
+  top: 0;
+  left: 2.2rem;
+  display: flex;
+  flex-direction: column;
+  width: 4.6rem;
+  padding: 0.25rem 0.25rem 0.15rem;
+  border-radius: 0.3rem;
+  background: #f4f1ea;
+  color: #2a2a2a;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.35);
+  transform: rotate(var(--tilt)) translateX(var(--shift));
+  transition: transform 0.35s var(--ease-out);
+}
+
+.story-teaser-shot:nth-child(1) { --tilt: -11deg; --shift: -2rem; }
+.story-teaser-shot:nth-child(2) { --tilt: 3deg; --shift: 0rem; }
+.story-teaser-shot:nth-child(3) { --tilt: 10deg; --shift: 2rem; }
+
+.story-teaser:hover .story-teaser-shot:nth-child(1),
+.story-teaser:focus-visible .story-teaser-shot:nth-child(1) { --tilt: -16deg; --shift: -2.4rem; }
+.story-teaser:hover .story-teaser-shot:nth-child(2),
+.story-teaser:focus-visible .story-teaser-shot:nth-child(2) { --tilt: 0deg; --shift: 0rem; }
+
+.story-teaser:hover .story-teaser-shot:nth-child(3),
+.story-teaser:focus-visible .story-teaser-shot:nth-child(3) { --tilt: 16deg; --shift: 2.4rem; }
+
+.story-teaser-shot img,
+.story-teaser-unknown {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.15rem;
+  object-fit: cover;
+}
+
+.story-teaser-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2f2f2f;
+  color: var(--accent-orange);
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+/* Закрытые карточки прикрыты соседней справа: знак и год держим у видимого левого края */
+.story-teaser-unknown { justify-content: flex-start; padding-left: 0.45rem; }
+.story-teaser-shot:not(:last-child) .story-teaser-label { padding-left: 0.2rem; text-align: left; }
+
+.story-teaser-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.story-teaser-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.story-teaser-title { font-size: 1.15rem; font-weight: 800; line-height: 1.25; }
+.story-teaser-text { color: var(--text-muted); font-size: 0.88rem; line-height: 1.45; }
+.story-teaser-action { color: rgb(var(--teaser-rgb)); font-size: 0.9rem; font-weight: 700; }
+
+@media (max-width: 400px) {
+  .story-teaser { flex-direction: column; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-teaser-shot { transition: none; }
+}
+
+/* Шапка: на тёмном фоне тёмные кнопки (Steam, X) не должны пропадать */
+.header .social-btn { box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 0.18); }
+.header .social-btn:hover { box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 0.35), 0 5px 15px var(--shadow); }
+
+/* Телефоны: десять иконок ровно в два ряда по пять */
+@media (max-width: 600px) {
+  .header .social-links { max-width: 17rem; margin-inline: auto; }
+}
+
+img.is-broken { color: transparent; background: var(--surface-glass); }
+
+@media (max-width: 600px) {
+  /* Метрики — по две в ряд, непарная на всю ширину */
+
+  /* Вкладки переносятся, а не обрезаются краем экрана */
+  .tab-row { flex-wrap: wrap; overflow: visible; }
+
+}
+
+/* Музыка: обложка текущего трека */
+.now-playing img { width: 3.5rem; height: 3.5rem; border-radius: var(--radius-sm); object-fit: cover; }
