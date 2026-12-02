@@ -12,7 +12,7 @@
       <CommunitiesSection />
 
       <div class="footer">
-        <p>© {{ currentYear }} Fox Taffy | FoxTaffy.gay v.2.0</p>
+        <p>© {{ currentYear }} Fox Taffy | FoxTaffy.gay v.4.0</p>
         <p>Сделано с <span class="heart">❤</span> для фурри-сообщества</p>
       </div>
     </div>

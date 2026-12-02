@@ -28,7 +28,7 @@
 
     <footer class="footer">
       <div class="wrap footer-in">
-        <span>© {{ currentYear }} Fox Taffy · <a href="https://foxtaffy.gay" target="_blank" rel="noopener noreferrer">FoxTaffy.gay</a> · v.3.0</span>
+        <span>© {{ currentYear }} Fox Taffy · <a href="https://foxtaffy.gay" target="_blank" rel="noopener noreferrer">FoxTaffy.gay</a> · v.4.0</span>
         <span class="footer-sub">Сделано с любовью для лучшего человека в моей жизни 💕</span>
       </div>
     </footer>
